@@ -1,0 +1,35 @@
+.cm-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center;
+  background: rgba(6, 7, 9, .6);
+  backdrop-filter: blur(6px);
+  animation: cm-fade .18s ease;
+}
+.cm-card {
+  width: min(92vw, 380px);
+  direction: rtl; text-align: center;
+  background: linear-gradient(180deg, rgba(23,25,30,.96), rgba(16,17,21,.96));
+  border: 1px solid rgba(207,157,78,.28);
+  border-radius: 16px;
+  padding: 26px 24px 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+  font-family: Tahoma, Arial, sans-serif;
+  animation: cm-pop .2s cubic-bezier(.2,.8,.2,1);
+}
+.cm-title { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #e9e4d8; }
+.cm-msg   { margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: #a7a197; }
+.cm-actions { display: flex; gap: 10px; }
+.cm-btn {
+  flex: 1; padding: 11px 0; border-radius: 10px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; transition: .15s;
+  font-family: Tahoma, Arial, sans-serif;
+}
+.cm-cancel { background: transparent; color: #cdc7bb; border-color: rgba(255,255,255,.14); }
+.cm-cancel:hover { background: rgba(255,255,255,.05); }
+.cm-confirm { background: linear-gradient(135deg,#e7b65a,#b8862f); color: #231702; }
+.cm-confirm:hover { filter: brightness(1.05); }
+.cm-danger { background: linear-gradient(135deg,#e0565d,#c0292f); color: #fff; }
+.cm-danger:hover { filter: brightness(1.05); }
+@keyframes cm-fade { from{opacity:0} to{opacity:1} }
+@keyframes cm-pop  { from{opacity:0; transform:translateY(8px) scale(.97)} to{opacity:1; transform:none} }

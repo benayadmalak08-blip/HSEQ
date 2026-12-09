@@ -1,0 +1,78 @@
+/* ===== HSEQ — نظام الألوان (هوية Bronze) ===== */
+:root {
+  --ar: 'Tajawal', system-ui, sans-serif;
+  --lat: 'Montserrat', sans-serif;
+
+  /* ألوان العلامة (ثابتة في الوضعين) */
+  --bronze: #cf9d4e;
+  --bronze-hi: #e7b65a;
+  --bronze-lo: #a9792f;
+  --bronze-ink: #231702;
+  --grad: linear-gradient(135deg, #e7b65a, #b8862f);
+  --green: #4fa06e;
+  --red: #d9353d;
+  --grey: #6f7178;
+}
+
+/* الوضع الداكن (الافتراضي) */
+:root,
+[data-theme='dark'] {
+  --bg: #0b0c0e;
+  --panel: #141619;
+  --sunk: #16181c;
+  --line: #262a30;
+  --ink: #eceef2;
+  --silver: #c7cbd3;
+  --muted: #8a8e98;
+  --glass: rgba(18, 20, 24, 0.55);
+  --glass-br: rgba(255, 255, 255, 0.09);
+  --glass-inp: rgba(255, 255, 255, 0.04);
+  color-scheme: dark;
+}
+
+/* الوضع الفاتح */
+[data-theme='light'] {
+  --bg: #f4f5f8;
+  --panel: #ffffff;
+  --sunk: #eef0f4;
+  --line: #dadee6;
+  --ink: #1a1d22;
+  --silver: #2a2e36;
+  --muted: #6b7280;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-br: rgba(0, 0, 0, 0.06);
+  --glass-inp: rgba(255, 255, 255, 0.5);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ar);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.2s, color 0.2s;
+}
+.lat {
+  font-family: var(--lat);
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+input {
+  font-family: inherit;
+}
+a {
+  color: inherit;
+}

@@ -1,0 +1,59 @@
+{
+  "app": { "name": "HSEQ", "tagline": "Safety First" },
+  "login": {
+    "title": "Sign in",
+    "title_1": "Sign",
+    "title_2": "in",
+    "welcome": "Welcome back",
+    "welcome_sub": "Pick up where you left off — HSEQ dashboard",
+    "subtitle": "HSEQ incident & report management dashboard",
+    "empno": "Employee number",
+    "empno_ph": "Enter your employee number",
+    "password": "Password",
+    "password_ph": "Enter your password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "required": "This field is required",
+    "invalid": "Incorrect employee number or password",
+    "error_generic": "Could not reach the server, please try again"
+  },
+  "change": {
+    "title": "Change password",
+    "subtitle": "On first sign-in, set a new password before continuing",
+    "new": "New password",
+    "new_ph": "Enter a new password",
+    "confirm": "Confirm password",
+    "confirm_ph": "Re-enter the password",
+    "rule_len": "At least 8 characters",
+    "rule_mix": "Mix of letters and numbers",
+    "policy": "At least 8 characters, with letters and numbers",
+    "mismatch": "Passwords do not match",
+    "submit": "Update password",
+    "submitting": "Updating…",
+    "current": "Current password",
+    "current_ph": "Enter your current password",
+    "error": "Could not update password, please try again"
+  },
+  "dashboard": { "welcome": "Welcome", "wip": "Dashboard — under construction", "logout": "Log out" },
+  "nav": {
+    "menu": "Menu",
+    "dashboard": "Dashboard",
+    "users": "User Management",
+    "reset_requests": "Reset Requests",
+    "lookups": "Fields, Departments & Rules",
+    "audit_logs": "Audit Log"
+  },
+  "dash": {
+    "hello": "Hello",
+    "overview": "System overview",
+    "users": "Users",
+    "active": "active",
+    "pending_resets": "Pending reset requests",
+    "sites": "Fields",
+    "departments": "Departments",
+    "recent": "Recent activity",
+    "pending_requests": "Reset requests",
+    "empty_requests": "No pending requests",
+    "empty_logs": "No activity yet"
+  }
+}

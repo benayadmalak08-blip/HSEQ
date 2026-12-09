@@ -1,0 +1,12 @@
+.layout {
+  display: flex; min-height: 100vh; direction: rtl;
+  background:
+    radial-gradient(1100px 600px at 88% -5%, rgba(207,157,78,.10), transparent 60%),
+    radial-gradient(800px 500px at 5% 105%, rgba(207,157,78,.05), transparent 55%),
+    #0a0b0d;
+}
+.layout-main {
+  flex: 1; min-width: 0; margin: 14px 14px 14px 0;
+  border-radius: 20px; padding: 28px; overflow: auto;
+  background: var(--bg, #0f1013); color: var(--text, #e9e4d8);
+}
