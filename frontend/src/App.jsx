@@ -10,7 +10,6 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
 
-      {/* شاشة تغيير كلمة المرور — بدون قائمة جانبية */}
       <Route
         path="/change-password"
         element={
@@ -20,7 +19,6 @@ export default function App() {
         }
       />
 
-      {/* الصفحات بعد الدخول — داخل القائمة الجانبية */}
       <Route
         element={
           <ProtectedRoute>
@@ -29,8 +27,6 @@ export default function App() {
         }
       >
         <Route path="/" element={<Dashboard />} />
-        {/* صفحات ميزة 2 (ملاك) تنضاف هنا لاحقًا، مثال:
-        <Route path="/admin/users" element={<UsersPage />} /> */}
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
