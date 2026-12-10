@@ -18,7 +18,8 @@ class UpdateUserRoleController extends Controller
         $actor = $request->user();
         $data = $request->validate([
             'role'      => ['required', Rule::in($this->roles)],
-            'site_code' => ['nullable', 'string', 'exists:sites,code'],
+            // الحقل لازم يكون موجود ومفعّل
+            'site_code' => ['nullable', 'string', Rule::exists('sites', 'code')->where('is_active', true)],
         ]);
 
         if ($user->id === $actor->id) {

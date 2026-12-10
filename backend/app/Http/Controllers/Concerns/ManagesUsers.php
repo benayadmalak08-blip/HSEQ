@@ -32,12 +32,15 @@ trait ManagesUsers
         ];
     }
 
-    protected function sendMail(string $to, $mailable): void
+    // يرجّع true لو انبعت الإيميل، وfalse لو فشل (والسبب يتسجل في laravel.log)
+    protected function sendMail(string $to, $mailable): bool
     {
         try {
             Mail::to($to)->send($mailable);
+            return true;
         } catch (\Throwable $e) {
             \Log::warning('فشل إرسال البريد: ' . $e->getMessage());
+            return false;
         }
     }
 

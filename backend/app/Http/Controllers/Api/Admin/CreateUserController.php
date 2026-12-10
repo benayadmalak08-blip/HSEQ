@@ -14,7 +14,7 @@ class CreateUserController extends Controller
 {
     use ManagesUsers;
 
-    // FR-111..114: إضافة حساب (كلمة عشوائية + إيميل ترحيب)
+    // FR-111..114: إضافة حساب، والنظام يبعت كلمة المرور الأولى لبريد الموظف
     public function __invoke(Request $request)
     {
         $data = $request->validate([
@@ -23,7 +23,8 @@ class CreateUserController extends Controller
             'first_name_en' => ['required', 'string', 'max:50'],
             'email'         => ['required', 'email', 'unique:users,email'],
             'role'          => ['required', Rule::in($this->roles)],
-            'site_code'     => ['nullable', 'string', 'exists:sites,code'],
+            // الحقل لازم يكون موجود ومفعّل (الحقل الموقوف ما يتربطش بيه موظف جديد)
+            'site_code'     => ['nullable', 'string', Rule::exists('sites', 'code')->where('is_active', true)],
         ]);
 
         if (in_array($data['role'], $this->siteRoles) && empty($data['site_code'])) {
@@ -33,6 +34,7 @@ class CreateUserController extends Controller
             $data['site_code'] = null;
         }
 
+        // كلمة مرور أولى عشوائية (حروف وأرقام)، تُرسل لبريد الموظف ولا يراها مدير النظام
         $initial = Str::password(10, true, true, false, false);
 
         $user = User::create([
@@ -42,9 +44,12 @@ class CreateUserController extends Controller
             'must_change_password' => true,
         ]);
 
-        $this->sendMail($user->email, new WelcomeAccountMail($user, $initial));
+        $sent = $this->sendMail($user->email, new WelcomeAccountMail($user, $initial));
         $this->logAction($request->user()->id, "إضافة حساب {$user->employee_no}");
 
-        return response()->json(['user' => $this->userRow($user)], 201);
+        return response()->json([
+            'user'      => $this->userRow($user),
+            'mail_sent' => $sent,   // false = الإيميل ما انبعتش (الموظف يقدر يستخدم «نسيت كلمة المرور»)
+        ], 201);
     }
 }

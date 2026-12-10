@@ -1,62 +1,111 @@
 import { useState } from 'react'
-import { forgotPassword } from '../services/auth'
+import { forgotPassword, resetPassword } from '../services/auth'
 import './ForgotPasswordModal.css'
 
+// نسيت كلمة المرور على 3 خطوات:
+// 1) الرقم الوظيفي ← النظام يبعت رمزًا من 6 أرقام للبريد
+// 2) الرمز + كلمة المرور الجديدة
+// 3) تم
 export default function ForgotPasswordModal({ open, onClose }) {
+  const [step, setStep] = useState(1)
   const [empno, setEmpno] = useState('')
+  const [code, setCode] = useState('')
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
   const [loading, setLoading] = useState(false)
-  const [done, setDone] = useState(false)
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
 
   if (!open) return null
 
-  async function submit(e) {
-    e.preventDefault()
+  const serverMsg = (e, fallback) =>
+    e?.response?.status === 429
+      ? 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.'
+      : e?.response?.data?.message || fallback
+
+  async function sendCode(e) {
+    e?.preventDefault()
     if (!empno.trim()) return
     setLoading(true); setError('')
     try {
-      await forgotPassword(empno.trim())
-      setDone(true)
-    } catch {
-      setError('تعذّر إرسال الطلب، حاول مرة أخرى.')
+      const r = await forgotPassword(empno.trim())
+      setInfo(r.message)
+      setStep(2)
+    } catch (err) {
+      setError(serverMsg(err, 'تعذّر إرسال الرمز، حاول مرة أخرى.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function submitNew(e) {
+    e.preventDefault()
+    setError('')
+    if (!/^\d{6}$/.test(code)) return setError('الرمز 6 أرقام.')
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw))
+      return setError('كلمة المرور 8 أحرف على الأقل، وفيها حروف وأرقام.')
+    if (pw !== pw2) return setError('كلمتا المرور غير متطابقتين.')
+    setLoading(true)
+    try {
+      await resetPassword(empno.trim(), code, pw)
+      setStep(3)
+    } catch (err) {
+      setError(serverMsg(err, 'تعذّر تعيين كلمة المرور.'))
     } finally {
       setLoading(false)
     }
   }
 
   function close() {
-    setEmpno(''); setDone(false); setError(''); onClose()
+    setStep(1); setEmpno(''); setCode(''); setPw(''); setPw2('')
+    setError(''); setInfo(''); onClose()
   }
 
   return (
     <div className="fp-overlay" onClick={close}>
       <div className="fp-card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        {done ? (
-          <>
-            <div className="fp-check">✓</div>
-            <h3 className="fp-title">تم إرسال طلبك</h3>
-            <p className="fp-msg">سيتواصل معك مدير النظام، ويصلك بريد بكلمة مرور جديدة.</p>
-            <button className="fp-btn fp-confirm" onClick={close}>تمام</button>
-          </>
-        ) : (
-          <form onSubmit={submit}>
+        {step === 1 && (
+          <form onSubmit={sendCode}>
             <h3 className="fp-title">نسيت كلمة المرور</h3>
-            <p className="fp-msg">اكتب رقمك الوظيفي، وسيصل طلبك إلى مدير النظام.</p>
-            <input
-              className="fp-input"
-              placeholder="الرقم الوظيفي"
-              value={empno}
-              onChange={(e) => setEmpno(e.target.value)}
-              autoFocus
-            />
+            <p className="fp-msg">اكتب رقمك الوظيفي، وسيصلك رمز على بريدك الإلكتروني.</p>
+            <input className="fp-input" placeholder="الرقم الوظيفي" value={empno}
+              onChange={(e) => setEmpno(e.target.value)} autoFocus inputMode="numeric" />
             {error && <p className="fp-error">{error}</p>}
             <div className="fp-actions">
               <button type="button" className="fp-btn fp-cancel" onClick={close}>إلغاء</button>
-              <button type="submit" className="fp-btn fp-confirm" disabled={loading}>
-                {loading ? '...' : 'إرسال'}
-              </button>
+              <button type="submit" className="fp-btn fp-confirm" disabled={loading}>{loading ? '...' : 'إرسال الرمز'}</button>
             </div>
           </form>
+        )}
+
+        {step === 2 && (
+          <form onSubmit={submitNew}>
+            <h3 className="fp-title">أدخل الرمز</h3>
+            <p className="fp-msg">{info} الرمز صالح لمدة 15 دقيقة.</p>
+            <input className="fp-input fp-code" placeholder="••••••" value={code} maxLength={6}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus inputMode="numeric" dir="ltr" />
+            <input className="fp-input" type="password" placeholder="كلمة المرور الجديدة" value={pw}
+              onChange={(e) => setPw(e.target.value)} />
+            <input className="fp-input" type="password" placeholder="تأكيد كلمة المرور" value={pw2}
+              onChange={(e) => setPw2(e.target.value)} />
+            <p className="fp-hint">8 أحرف على الأقل، وفيها حروف وأرقام.</p>
+            {error && <p className="fp-error">{error}</p>}
+            <div className="fp-actions">
+              <button type="button" className="fp-btn fp-cancel" onClick={() => sendCode()} disabled={loading}>إعادة إرسال الرمز</button>
+              <button type="submit" className="fp-btn fp-confirm" disabled={loading}>{loading ? '...' : 'حفظ'}</button>
+            </div>
+          </form>
+        )}
+
+        {step === 3 && (
+          <>
+            <div className="fp-check">✓</div>
+            <h3 className="fp-title">تم تعيين كلمة المرور</h3>
+            <p className="fp-msg">ادخل الآن برقمك الوظيفي وكلمة المرور الجديدة.</p>
+            <div className="fp-actions">
+              <button className="fp-btn fp-confirm" onClick={close}>تسجيل الدخول</button>
+            </div>
+          </>
         )}
       </div>
     </div>

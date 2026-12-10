@@ -25,6 +25,17 @@ export async function forgotPassword(employeeNo) {
   return data
 }
 
+// استعادة كلمة المرور: الرمز اللي وصل للبريد + الكلمة الجديدة
+export async function resetPassword(employeeNo, code, password) {
+  const { data } = await api.post('/reset-password', {
+    employee_no: employeeNo,
+    code,
+    password,
+    password_confirmation: password,
+  })
+  return data
+}
+
 export async function logout() {
   try {
     await api.post('/logout')

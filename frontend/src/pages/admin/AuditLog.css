@@ -1,0 +1,90 @@
+.al { max-width: 1180px; margin: 0 auto; }
+
+/* العنوان */
+.al-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.al-head h1 { font-size: 22px; font-weight: 800; color: var(--ink); }
+.al-head h1::after { content: ""; display: block; width: 34px; height: 3px; border-radius: 3px; background: var(--grad); margin-top: 6px; }
+.al-head p { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+.al-total {
+  font-size: 13px; font-weight: 700; color: var(--bronze); white-space: nowrap;
+  background: color-mix(in srgb, var(--bronze) 12%, transparent); border-radius: 20px; padding: 5px 12px;
+}
+
+/* البحث والتصفية */
+.al-tools { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.al-search {
+  flex: 1; min-width: 240px; display: flex; align-items: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 0 12px;
+}
+.al-search svg { width: 17px; height: 17px; color: var(--muted); }
+.al-search input { flex: 1; background: none; border: 0; outline: 0; color: var(--ink); font-size: 14px; padding: 10px 0; font-family: inherit; }
+.al-tools select, .al-date input {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 11px; color: var(--ink);
+  font-family: inherit; font-size: 14px; padding: 9px 12px;
+}
+.al-tools select { min-width: 160px; }
+.al-date { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.al-date input { color-scheme: dark; font-family: var(--lat); }
+[data-theme='light'] .al-date input { color-scheme: light; }
+.al-search:focus-within, .al-tools select:focus, .al-date input:focus {
+  outline: 0; border-color: var(--bronze); box-shadow: 0 0 0 3px rgba(207, 157, 78, .18);
+}
+.al-clear {
+  background: none; border: 0; color: var(--bronze); font-weight: 700; font-size: 13px; padding: 8px 4px;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* الجدول */
+.al-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.al-table { width: 100%; border-collapse: collapse; }
+.al-table th {
+  text-align: start; font-size: 12.5px; font-weight: 700; color: var(--muted);
+  padding: 12px 16px; background: var(--sunk); border-bottom: 1px solid var(--line);
+}
+.al-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--silver); vertical-align: middle; }
+.al-table tbody tr:last-child td { border-bottom: 0; }
+.al-table tbody tr { animation: al-in .25s ease both; transition: background .15s; }
+.al-table tbody tr:hover td { background: color-mix(in srgb, var(--bronze) 6%, transparent); }
+.al-table th:first-child, .al-time { width: 190px; }
+.al-table th:nth-child(2) { width: 230px; }
+.al-time { font-family: var(--lat); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.al-desc { color: var(--ink); }
+
+.al-user { display: flex; align-items: center; gap: 10px; }
+.al-av {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--grad); color: var(--bronze-ink); font-weight: 800; font-size: 13px;
+}
+.al-user b { display: block; color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.al-user small { color: var(--muted); font-size: 12px; font-family: var(--lat); }
+.al-sys {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #5b8def;
+  background: color-mix(in srgb, #5b8def 14%, transparent); border-radius: 20px; padding: 4px 10px;
+}
+.al-sys svg { width: 14px; height: 14px; }
+
+.al-empty { text-align: center; color: var(--muted); padding: 30px !important; }
+.al .sk-row td { padding: 14px 16px; }
+.al .sk {
+  display: block; height: 18px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--sunk) 25%, color-mix(in srgb, var(--bronze) 10%, var(--sunk)) 50%, var(--sunk) 75%);
+  background-size: 200% 100%; animation: al-shimmer 1.2s infinite linear;
+}
+
+/* الصفحات */
+.al-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+.al-pages button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 700; font-size: 13px;
+  transition: border-color .15s, opacity .15s;
+}
+.al-pages button:hover:not(:disabled) { border-color: var(--bronze); }
+.al-pages button:disabled { opacity: .4; cursor: not-allowed; }
+.al-pages svg { width: 15px; height: 15px; }
+[dir='rtl'] .al-pages svg { transform: scaleX(-1); }   /* الأسهم تتقلب مع اتجاه العربي */
+
+@media (max-width: 760px) { .al-table th:first-child, .al-time { width: auto; } .al-table th:nth-child(2) { width: auto; } }
+
+@keyframes al-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes al-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .al-table tbody tr { animation: none; } }
