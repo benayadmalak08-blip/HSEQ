@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'config.dart';
@@ -17,18 +18,31 @@ class Api {
       receiveTimeout: AppConfig.timeout,
       headers: {'Accept': 'application/json'},
     ),
-  )..interceptors.add(
-    InterceptorsWrapper(
-      // إرفاق رمز الدخول تلقائيًا مع كل طلب
-      onRequest: (options, handler) async {
-        final token = await _storage.read(key: _tokenKey);
-        if (token != null) {
-          options.headers['Authorization'] = 'Bearer $token';
-        }
-        handler.next(options);
-      },
-    ),
-  );
+  )
+    ..interceptors.add(
+      InterceptorsWrapper(
+        // إرفاق رمز الدخول تلقائيًا مع كل طلب
+        onRequest: (options, handler) async {
+          final token = await _storage.read(key: _tokenKey);
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+      ),
+    )
+  // وضع التجربة فقط: يطبع كل طلب ورده أو خطأه في الطرفية
+    ..interceptors.addAll([
+      if (kDebugMode)
+        LogInterceptor(
+          requestHeader: false,
+          responseHeader: false,
+          requestBody: false,
+          responseBody: true,
+          error: true,
+          logPrint: (o) => debugPrint('[API] $o'),
+        ),
+    ]);
 
   // ---- رمز الدخول (محفوظ مشفّرًا في الهاتف) ----
   static Future<void> saveToken(String token) =>

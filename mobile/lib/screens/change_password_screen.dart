@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/appearance.dart';
 import '../core/auth.dart';
+import '../core/auth_layout.dart';
+import '../core/ui.dart';
 import '../l10n/strings.dart';
 
+/// تغيير كلمة المرور، بنفس شكل شاشة الدخول.
+/// الخطأ يظهر تحت الخانة فقط لما يصير.
+/// forced = أول دخول: إجباري، بدون رجوع، وفيه زر خروج.
 class ChangePasswordScreen extends StatefulWidget {
-  /// true = أول دخول (إجباري، بدون رجوع)
   final bool forced;
 
   const ChangePasswordScreen({super.key, this.forced = false});
@@ -20,6 +25,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _new = TextEditingController();
   final _confirm = TextEditingController();
   bool _busy = false;
+  bool _show = false;
   String? _error;
 
   @override
@@ -37,7 +43,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   String? _policy(String? v) {
     if (v == null || v.isEmpty) return tr('login.required');
     final ok = v.length >= 8 &&
-        RegExp(r'[A-Za-z]').hasMatch(v) &&
+        RegExp(r'[A-Za-z\u0600-\u06FF]').hasMatch(v) &&
         RegExp(r'[0-9]').hasMatch(v);
     return ok ? null : tr('change.policy');
   }
@@ -48,6 +54,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _busy = true;
@@ -72,88 +79,244 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Widget _eye() => IconButton(
+    icon: Icon(
+      _show ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+      color: kMuted,
+      size: 22,
+    ),
+    onPressed: () => setState(() => _show = !_show),
+  );
+
+  TextFormField _pw(
+      TextEditingController c,
+      String hint,
+      String? Function(String?) validator, {
+        Widget? suffix,
+        TextInputAction action = TextInputAction.next,
+      }) =>
+      TextFormField(
+        controller: c,
+        obscureText: !_show,
+        textInputAction: action,
+        style: const TextStyle(color: Colors.white),
+        cursorColor: kBronze,
+        decoration: darkField(hint, Icons.lock_outline, suffix: suffix),
+        validator: validator,
+        onFieldSubmitted:
+        action == TextInputAction.done ? (_) => _submit() : null,
+      );
+
+  // الخانات حسب المظهر (للصفحة داخل التطبيق)
+  InputDecoration _appField(Pal pal, String hint, {Widget? suffix}) {
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: c, width: w),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: pal.muted, fontSize: 14),
+      prefixIcon: Icon(Icons.lock_outline, color: pal.muted, size: 21),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: pal.dark
+          ? Colors.white.withValues(alpha: 0.04)
+          : const Color(0xFFF4F5F7),
+      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+      border: border(pal.border),
+      enabledBorder: border(pal.border),
+      focusedBorder: border(kBronze, 1.4),
+      errorBorder: border(kErrLine),
+      focusedErrorBorder: border(kErrLine, 1.4),
+      errorStyle: const TextStyle(color: kErrLine, fontSize: 12),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return widget.forced ? _firstTime() : _inApp(context);
+  }
+
+  // أول دخول: بنفس شكل شاشة الدخول (واجهة الهوية)
+  Widget _firstTime() {
+    return AuthLayout(
+      title: tr('change.title'),
+      subtitle: tr('change.first_time'),
+      cardIcon: Icons.lock_reset,
+      cardTitle: tr('change.card_title'),
+      leading: TextButton.icon(
+        onPressed: _busy ? null : () => Auth.instance.logout(),
+        icon: const Icon(Icons.logout, size: 18),
+        label: Text(tr('more.logout')),
+        style: TextButton.styleFrom(foregroundColor: kMuted),
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _pw(_current, tr('change.current'), _required),
+            const SizedBox(height: 14),
+            _pw(_new, tr('change.new'), _policy, suffix: _eye()),
+            const SizedBox(height: 14),
+            _pw(_confirm, tr('change.confirm'), _match,
+                action: TextInputAction.done),
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              ErrorBox(_error!),
+            ],
+            const SizedBox(height: 20),
+            GoldButton(
+              busy: _busy,
+              label: tr('change.submit'),
+              onPressed: _submit,
+              arrow: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // من «المزيد»: صفحة عادية من صفحات التطبيق (نفس رأس الصفحات وألوان المظهر)
+  Widget _inApp(BuildContext context) {
+    final pal = Pal.of(context);
+
+    TextFormField field(
+        TextEditingController c,
+        String hint,
+        String? Function(String?) validator, {
+          Widget? suffix,
+          bool last = false,
+        }) =>
+        TextFormField(
+          controller: c,
+          obscureText: !_show,
+          textInputAction: last ? TextInputAction.done : TextInputAction.next,
+          onFieldSubmitted: last ? (_) => _submit() : null,
+          style: TextStyle(color: pal.text),
+          cursorColor: kBronze,
+          decoration: _appField(pal, hint, suffix: suffix),
+          validator: validator,
+        );
+
+    Widget label(String t) => Padding(
+      padding: const EdgeInsetsDirectional.only(start: 2, bottom: 7),
+      child: Text(
+        t,
+        style: TextStyle(
+          color: pal.text,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('change.title')),
-        automaticallyImplyLeading: !widget.forced,
-        actions: [
-          if (widget.forced)
-            TextButton(
-              onPressed: _busy ? null : () => Auth.instance.logout(),
-              child: Text(tr('more.logout')),
-            ),
-        ],
-      ),
+      backgroundColor: pal.bg,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.forced) ...[
-                  Text(tr('change.subtitle'),
-                      style: theme.textTheme.bodyLarge),
-                  const SizedBox(height: 20),
-                ],
-                TextFormField(
-                  controller: _current,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: tr('change.current'),
-                    prefixIcon: const Icon(Icons.lock_outline),
+        child: Column(
+          children: [
+            // رأس الصفحة: رجوع + العنوان في الوسط (مثل صفحات التطبيق)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const BackButtonIcon(),
+                    color: pal.text,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
-                  validator: _required,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _new,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: tr('change.new'),
-                    helperText: tr('change.policy'),
-                    prefixIcon: const Icon(Icons.key_outlined),
-                  ),
-                  validator: _policy,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _confirm,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: tr('change.confirm'),
-                    prefixIcon: const Icon(Icons.key_outlined),
-                  ),
-                  validator: _match,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(10),
+                  Expanded(
+                    child: Text(
+                      tr('change.title'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: pal.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    child: Text(_error!,
-                        style: TextStyle(
-                            color: theme.colorScheme.onErrorContainer)),
                   ),
+                  const SizedBox(width: 48),
                 ],
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: Text(_busy
-                      ? tr('change.submitting')
-                      : tr('change.submit')),
-                ),
-              ],
+              ),
             ),
-          ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // سطر توضيحي صغير بأيقونة
+                    Row(
+                      children: [
+                        Icon(Icons.shield_outlined, color: pal.gold, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            tr('change.keep_safe'),
+                            style: TextStyle(color: pal.muted, fontSize: 13.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: pal.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: pal.border),
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            label(tr('change.current')),
+                            field(_current, tr('change.current'), _required),
+                            const SizedBox(height: 14),
+                            label(tr('change.new')),
+                            field(
+                              _new,
+                              tr('change.new'),
+                              _policy,
+                              suffix: IconButton(
+                                icon: Icon(
+                                  _show
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: pal.muted,
+                                  size: 21,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _show = !_show),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            label(tr('change.confirm')),
+                            field(_confirm, tr('change.confirm'), _match,
+                                last: true),
+                            if (_error != null) ...[
+                              const SizedBox(height: 14),
+                              ErrorBox(_error!),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    GoldButton(
+                      busy: _busy,
+                      label: tr('change.submit'),
+                      onPressed: _submit,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
