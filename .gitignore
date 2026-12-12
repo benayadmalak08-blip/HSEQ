@@ -1,0 +1,7 @@
+# ملفات Android Studio وVS Code الخاصة بكل جهاز
+.idea/
+.vscode/
+
+# مفاتيح سرية
+.env
+firebase-service-account.json

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // إشعارات الهاتف (Firebase Cloud Messaging): مفتاح الخادم لا يُرفع على Git
+    'fcm' => [
+        'credentials' => env('FCM_CREDENTIALS', storage_path('app/firebase-service-account.json')),
+        'project_id'  => env('FCM_PROJECT_ID', 'hseq-faad4'),
+    ],
+
 ];

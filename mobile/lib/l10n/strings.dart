@@ -73,6 +73,7 @@ const Map<String, Map<String, String>> _strings = {
     'type.NM': 'حادث وشيك',
     'type.INC': 'حادث / إصابة',
 
+    'more.settings': 'الإعدادات',
     'more.language': 'اللغة',
     'more.change_password': 'تغيير كلمة المرور',
     'more.appearance': 'المظهر',
@@ -160,6 +161,7 @@ const Map<String, Map<String, String>> _strings = {
     'type.NM': 'Near miss',
     'type.INC': 'Incident / injury',
 
+    'more.settings': 'Settings',
     'more.language': 'Language',
     'more.change_password': 'Change password',
     'more.appearance': 'Appearance',

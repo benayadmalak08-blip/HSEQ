@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,14 +6,24 @@ import 'package:google_fonts/google_fonts.dart';
 import 'core/appearance.dart';
 import 'core/auth.dart';
 import 'core/brand.dart';
+import 'core/push.dart';
+import 'firebase_options.dart';
 import 'l10n/strings.dart';
 import 'screens/change_password_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase للإشعارات؛ لو فشل يبقى التطبيق يعمل بدون إشعارات
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    debugPrint('[FIREBASE] $e');
+  }
   runApp(const HseqApp());
 }
 
@@ -38,6 +49,8 @@ class _HseqAppState extends State<HseqApp> {
     await AppLang.instance.load();
     await AppAppearance.instance.load();
     await Auth.instance.restore();
+    // إشعارات الهاتف: تسجيل الجهاز بعد الدخول وإلغاؤه بعد الخروج
+    if (Firebase.apps.isNotEmpty) Push.instance.start();
     if (mounted) setState(() => _ready = true);
   }
 
@@ -47,7 +60,7 @@ class _HseqAppState extends State<HseqApp> {
     final scheme = ColorScheme.fromSeed(
       seedColor: Brand.gold,
       brightness: b,
-      primary: const Color(0xFFCF9D4E),
+      primary: const Color(0xFFB69767),
       onPrimary: const Color(0xFF231702),
       secondary: Brand.gold,
       onSecondary: Brand.ink,
@@ -58,7 +71,7 @@ class _HseqAppState extends State<HseqApp> {
       colorScheme: scheme,
       useMaterial3: true,
       scaffoldBackgroundColor:
-      dark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F5F7),
+          dark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F5F7),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),
@@ -109,6 +122,7 @@ class _HseqAppState extends State<HseqApp> {
         return MaterialApp(
           title: 'HSEQ',
           debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: Push.messengerKey,
           theme: _theme(Brightness.light),
           darkTheme: _theme(Brightness.dark),
           themeMode: AppAppearance.instance.mode,

@@ -12,7 +12,8 @@ import 'home/home_tab.dart';
 import 'more/more_tab.dart';
 
 /// الهيكل بعد الدخول: الصفحات + شريط سفلي زجاجي.
-/// الخانة الوسطى: «جديد» (زر ذهبي) للأخصائي، «الإشعارات» للمنسق.
+/// الأخصائي: زر «+ جديد» في النص. المنسق: بدون زر وسط،
+/// والإشعارات من الجرس فوق فقط (حتى لا تتكرر).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -28,13 +29,11 @@ class _HomeShellState extends State<HomeShell> {
     final pal = Pal.of(context);
     final user = Auth.instance.user!;
 
+    // الترتيب ثابت: 0 الرئيسية، 1 البلاغات، 2 جديد (للأخصائي فقط)، 3 التقارير، 4 المزيد
     final pages = <Widget>[
       HomeTab(onOpen: (i) => setState(() => _index = i)),
       SoonPage(title: tr('nav.list'), icon: Icons.list_alt_rounded),
-      user.isSpecialist
-          ? SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline)
-          : SoonPage(
-          title: tr('nav.notif'), icon: Icons.notifications_outlined),
+      SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline),
       SoonPage(title: tr('nav.reports'), icon: Icons.description_outlined),
       // بدون const عمدًا: حتى تتحدّث النصوص فورًا لما تتبدّل اللغة
       // ignore: prefer_const_constructors
@@ -208,8 +207,9 @@ class _GlassNavState extends State<_GlassNav> {
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
-          // صغير في النص مثل المثال
-          constraints: const BoxConstraints(maxWidth: 300),
+          // صغير في النص مثل المثال (أصغر شوية للمنسق لأن خاناته 4)
+          constraints:
+          BoxConstraints(maxWidth: widget.specialist ? 300 : 260),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: SizedBox(
@@ -262,10 +262,8 @@ class _GlassNavState extends State<_GlassNav> {
                             tr('nav.home')),
                         _item(pal, 1, Icons.list_alt_outlined,
                             Icons.list_alt_rounded, tr('nav.list')),
-                        widget.specialist
-                            ? _newButton(pal)
-                            : _item(pal, 2, Icons.notifications_outlined,
-                            Icons.notifications_rounded, tr('nav.notif')),
+                        // «+» للأخصائي فقط؛ المنسق إشعاراته من الجرس فوق
+                        if (widget.specialist) _newButton(pal),
                         _item(pal, 3, Icons.description_outlined,
                             Icons.description_rounded, tr('nav.reports')),
                         _item(pal, 4, Icons.more_horiz_rounded,

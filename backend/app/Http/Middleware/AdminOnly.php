@@ -11,7 +11,7 @@ class AdminOnly
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user()?->role !== 'SystemAdmin') {
-            return response()->json(['message' => 'هذه الصفحة لمدير النظام فقط.'], 403);
+            return response()->json(['message' => __('hseq.admin_only')], 403);
         }
 
         return $next($request);

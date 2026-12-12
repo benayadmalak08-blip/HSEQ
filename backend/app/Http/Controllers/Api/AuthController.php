@@ -25,7 +25,7 @@ class AuthController extends Controller
         if ($user && $user->locked_until && $user->locked_until->isFuture()) {
             $minutes = (int) ceil(now()->diffInMinutes($user->locked_until));
             return response()->json([
-                'message' => "تم إيقاف الدخول مؤقتًا بسبب محاولات خاطئة متكررة. حاول بعد {$minutes} دقيقة.",
+                'message' => __('hseq.auth_locked', ['minutes' => $minutes]),
             ], 423);
         }
 
@@ -40,12 +40,12 @@ class AuthController extends Controller
                 }
                 $user->save();
             }
-            return response()->json(['message' => 'الرقم الوظيفي أو كلمة المرور غير صحيحة.'], 401);
+            return response()->json(['message' => __('hseq.auth_failed')], 401);
         }
 
         // 3) الحساب معطّل (FR-03)
         if (! $user->is_active) {
-            return response()->json(['message' => 'هذا الحساب معطّل. تواصل مع مدير النظام.'], 403);
+            return response()->json(['message' => __('hseq.auth_inactive')], 403);
         }
 
         // 4) دخول ناجح
@@ -75,7 +75,7 @@ class AuthController extends Controller
         $user = $request->user();
 
         if (! Hash::check($data['current_password'], $user->password)) {
-            return response()->json(['message' => 'كلمة المرور الحالية غير صحيحة.'], 422);
+            return response()->json(['message' => __('hseq.password_wrong')], 422);
         }
 
         $user->update([
@@ -84,7 +84,7 @@ class AuthController extends Controller
         ]);
         $this->log($user->id, 'تغيير كلمة المرور');
 
-        return response()->json(['message' => 'تم تغيير كلمة المرور.']);
+        return response()->json(['message' => __('hseq.password_changed')]);
     }
 
     // تسجيل الخروج: FR-10
@@ -94,7 +94,7 @@ class AuthController extends Controller
         $user->currentAccessToken()->delete();   // إلغاء رمز الجلسة
         $user->update(['fcm_token' => null]);    // إيقاف إشعارات الهاتف
 
-        return response()->json(['message' => 'تم تسجيل الخروج.']);
+        return response()->json(['message' => __('hseq.logged_out')]);
     }
 
     // بيانات المستخدم: FR-11

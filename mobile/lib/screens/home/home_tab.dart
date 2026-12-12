@@ -13,9 +13,13 @@ class HomeTab extends StatelessWidget {
 
   const HomeTab({super.key, required this.onOpen});
 
-  String _greeting() {
+  /// «صباح الخير، سالم» من 5 الصبح لـ 12 الظهر، و«مساء الخير، سالم» باقي الوقت
+  String _greeting(String fullName) {
     final h = DateTime.now().hour;
-    return h < 12 ? tr('home.morning') : tr('home.evening');
+    final key = (h >= 5 && h < 12) ? 'home.morning' : 'home.evening';
+    final first = fullName.trim().split(RegExp(r'\s+')).first;
+    final comma = AppLang.instance.isArabic ? '،' : ',';
+    return '${tr(key)}$comma $first';
   }
 
   @override
@@ -50,23 +54,15 @@ class HomeTab extends StatelessWidget {
               AppAvatar(user.name),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_greeting(),
-                        style: TextStyle(color: pal.muted, fontSize: 13)),
-                    const SizedBox(height: 2),
-                    Text(
-                      user.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: pal.text,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  _greeting(user.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: pal.text,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const BellButton(),
@@ -83,8 +79,8 @@ class HomeTab extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: pal.dark
-                    ? [const Color(0xFF221B10), const Color(0xFF121214)]
-                    : [const Color(0xFFFFF6E6), Colors.white],
+                    ? [const Color(0xFF1C1914), const Color(0xFF121214)]
+                    : [const Color(0xFFFAF6EE), Colors.white],
               ),
               border: Border.all(color: pal.goldBorder),
             ),
@@ -135,7 +131,8 @@ class HomeTab extends StatelessWidget {
           ),
 
           // ---------- الإجراءات السريعة ----------
-          SectionTitle(user.isSpecialist ? tr('home.new_report') : tr('home.quick')),
+          SectionTitle(
+              user.isSpecialist ? tr('home.new_report') : tr('home.quick')),
           Row(
             children: [
               for (var i = 0; i < actions.length; i++) ...[
@@ -271,7 +268,7 @@ class _QuickAction extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: kBronze.withValues(alpha: pal.dark ? 0.12 : 0.14),
+                  color: kBronze.withValues(alpha: pal.dark ? 0.10 : 0.12),
                 ),
                 child: Icon(icon, color: pal.gold, size: 22),
               ),

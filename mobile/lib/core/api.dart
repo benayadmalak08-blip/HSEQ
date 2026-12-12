@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../l10n/strings.dart';
 import 'config.dart';
 
 /// الاتصال بخادم Laravel (مثل services/api.js في الويب)
@@ -21,12 +22,14 @@ class Api {
   )
     ..interceptors.add(
       InterceptorsWrapper(
-        // إرفاق رمز الدخول تلقائيًا مع كل طلب
         onRequest: (options, handler) async {
+          // إرفاق رمز الدخول تلقائيًا مع كل طلب
           final token = await _storage.read(key: _tokenKey);
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          // لغة رسائل الخادم = لغة التطبيق الحالية
+          options.headers['X-Lang'] = AppLang.instance.code;
           handler.next(options);
         },
       ),
