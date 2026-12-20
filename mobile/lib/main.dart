@@ -7,6 +7,7 @@ import 'core/appearance.dart';
 import 'core/auth.dart';
 import 'core/brand.dart';
 import 'core/push.dart';
+import 'core/sync.dart';
 import 'firebase_options.dart';
 import 'l10n/strings.dart';
 import 'screens/change_password_screen.dart';
@@ -51,6 +52,8 @@ class _HseqAppState extends State<HseqApp> {
     await Auth.instance.restore();
     // إشعارات الهاتف: تسجيل الجهاز بعد الدخول وإلغاؤه بعد الخروج
     if (Firebase.apps.isNotEmpty) Push.instance.start();
+    // المسودات والإرسال التلقائي عند عودة الاتصال (FR-23)
+    Sync.instance.start();
     if (mounted) setState(() => _ready = true);
   }
 
@@ -71,7 +74,7 @@ class _HseqAppState extends State<HseqApp> {
       colorScheme: scheme,
       useMaterial3: true,
       scaffoldBackgroundColor:
-          dark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F5F7),
+      dark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F5F7),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
       ),

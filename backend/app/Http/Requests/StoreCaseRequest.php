@@ -62,12 +62,15 @@ class StoreCaseRequest extends FormRequest
             'location'                => ['required', 'string', 'max:255'],
             'equipment'               => ['required', 'string', 'max:255'],
             'activity'                => ['required', 'string', 'max:255'],
+            // قسم الحدث: عمود DEPT في سجلات الشركة
+            'event_department_id'     => ['required', 'integer', $active('departments', 'id')],
             'contractor_name'         => ['required', 'string', 'max:255'],
             'title'                   => ['required', 'string', 'max:255'],
             'description'             => ['nullable', 'string', 'max:5000'],
             'immediate_action'        => ['nullable', 'string', 'max:5000'],
             'potential_outcome'       => [Rule::requiredIf(! $isInc), 'nullable', 'string', 'max:5000'],
-            'golden_rule_id'          => ['required', 'integer', $active('golden_rules', 'id')],
+            // اختيارية: 67% من ملاحظات سجل MCX مكتوب فيها N/A
+            'golden_rule_id'          => ['nullable', 'integer', $active('golden_rules', 'id')],
             'concerned_department_id' => ['required', 'integer', $active('departments', 'id')],
             'likelihood'              => ['required', 'integer', 'between:1,5'],
             'severity'                => ['required', 'integer', 'between:1,5'],

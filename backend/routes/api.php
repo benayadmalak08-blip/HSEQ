@@ -18,6 +18,8 @@ use App\Http\Controllers\Api\Admin\ToggleLookupController;
 use App\Http\Controllers\Api\Admin\AdminStatsController;
 use App\Http\Controllers\Api\Site\LookupsController;
 use App\Http\Controllers\Api\Site\MyCasesController;
+use App\Http\Controllers\Api\Site\MyCasesMapController;
+use App\Http\Controllers\Api\Site\MyCasesStatsController;
 use App\Http\Controllers\Api\Site\StoreCaseController;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -49,6 +51,10 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist,SiteHSEQCoordinat
 Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist'])->group(function () {
     Route::post('/cases', StoreCaseController::class);
     Route::get('/cases/mine', MyCasesController::class);
+    // أرقام الرئيسية
+    Route::get('/cases/mine/stats', MyCasesStatsController::class);
+    // خريطة البلاغات بألوان الخطورة
+    Route::get('/cases/mine/map', MyCasesMapController::class);
 });
 
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {

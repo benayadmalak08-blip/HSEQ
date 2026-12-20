@@ -69,8 +69,9 @@ class StoreCaseController extends Controller
             'client_id'               => $data['client_id'],
             'site_code'               => $site,
             'case_type_code'          => $type,
-            'golden_rule_id'          => $data['golden_rule_id'],
+            'golden_rule_id'          => $data['golden_rule_id'] ?? null,   // اختيارية
             'concerned_department_id' => $data['concerned_department_id'],
+            'event_department_id'     => $data['event_department_id'],      // DEPT
             'created_by'              => $user->id,
             'title'                   => $data['title'],
             'description'             => $data['description'] ?? null,
@@ -79,8 +80,9 @@ class StoreCaseController extends Controller
             'event_time'              => $data['event_time'],
             'event_site'              => trim($data['event_site']),
             'location'                => $data['location'],
-            'lat'                     => $data['lat'],
-            'lng'                     => $data['lng'],
+            // أسماء الأعمدة في الجدول latitude / longitude
+            'latitude'                => $data['lat'],
+            'longitude'               => $data['lng'],
             'equipment'               => $data['equipment'],
             'activity'                => $data['activity'],
             'contractor_name'         => $data['contractor_name'],

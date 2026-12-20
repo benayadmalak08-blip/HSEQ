@@ -10,9 +10,11 @@ import '../l10n/strings.dart';
 import '../widgets/app_widgets.dart';
 import 'home/home_tab.dart';
 import 'more/more_tab.dart';
+import 'report/type_sheet.dart';
+import 'cases/my_cases_tab.dart';
 
 /// الهيكل بعد الدخول: الصفحات + شريط سفلي زجاجي.
-/// الأخصائي: زر «+ جديد» في النص. المنسق: بدون زر وسط،
+/// الأخصائي: زر «+» في النص يفتح أنواع البلاغ. المنسق: بدون زر وسط،
 /// والإشعارات من الجرس فوق فقط (حتى لا تتكرر).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -29,11 +31,13 @@ class _HomeShellState extends State<HomeShell> {
     final pal = Pal.of(context);
     final user = Auth.instance.user!;
 
-    // الترتيب ثابت: 0 الرئيسية، 1 البلاغات، 2 جديد (للأخصائي فقط)، 3 التقارير، 4 المزيد
+    // الترتيب ثابت: 0 الرئيسية، 1 البلاغات، 2 (غير مستخدم: «+» يفتح نافذة)، 3 التقارير، 4 المزيد
     final pages = <Widget>[
       HomeTab(onOpen: (i) => setState(() => _index = i)),
-      SoonPage(title: tr('nav.list'), icon: Icons.list_alt_rounded),
-      SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline),
+      // البلاغات: الأخصائي يشوف بلاغاته. المنسق: مع ميزة المراجعة
+      user.isSpecialist
+          ? const MyCasesTab()
+          : SoonPage(title: tr('nav.list'), icon: Icons.list_alt_rounded),      SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline),
       SoonPage(title: tr('nav.reports'), icon: Icons.description_outlined),
       // بدون const عمدًا: حتى تتحدّث النصوص فورًا لما تتبدّل اللغة
       // ignore: prefer_const_constructors
@@ -63,6 +67,7 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         specialist: user.isSpecialist,
         onTap: (i) => setState(() => _index = i),
+        onNew: () => startNewCase(context),
       ),
     );
   }
@@ -77,11 +82,13 @@ class _GlassNav extends StatefulWidget {
   final int index;
   final bool specialist;
   final ValueChanged<int> onTap;
+  final VoidCallback onNew;
 
   const _GlassNav({
     required this.index,
     required this.specialist,
     required this.onTap,
+    required this.onNew,
   });
 
   @override
@@ -156,41 +163,39 @@ class _GlassNavState extends State<_GlassNav> {
     );
   }
 
-  // زر «+» للأخصائي: دائرة ذهبية طالعة فوق الشريط
+  // زر «+» للأخصائي: دائرة ذهبية طالعة فوق الشريط، يفتح أنواع البلاغ
   Widget _newButton(Pal pal) => Expanded(
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _tap(2),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onNew();
+      },
       child: Transform.translate(
         offset: const Offset(0, -20),
         child: Center(
-          child: AnimatedScale(
-            duration: _move,
-            curve: _curve,
-            scale: widget.index == 2 ? 1.08 : 1,
-            child: Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                // حلقة بلون الخلفية تفصله عن الشريط
-                border: Border.all(color: pal.bg, width: 3),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [kBronzeHi, kBronze],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: kBronze.withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          child: Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              // حلقة بلون الخلفية تفصله عن الشريط
+              border: Border.all(color: pal.bg, width: 3),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [kBronzeHi, kBronze],
               ),
-              child: const Icon(Icons.add_rounded,
-                  color: kBronzeInk, size: 24),
+              boxShadow: [
+                BoxShadow(
+                  color: kBronze.withValues(alpha: 0.25),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
+            child: const Icon(Icons.add_rounded,
+                color: kBronzeInk, size: 24),
           ),
         ),
       ),
