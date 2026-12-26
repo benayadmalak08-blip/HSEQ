@@ -98,7 +98,19 @@ class CaseSender {
     }
     return form;
   }
-
+  /// إعادة إرسال بلاغ مُرجَع: POST /cases/mine/{id}/resubmit
+  /// الصور القديمة اللي ما انشالتش تمشي كـ keep_photos[]، والجديدة كـ photos[]
+  static Future<Map<String, dynamic>> resubmit(CaseDraft d) async {
+    final f = await form(d);
+    for (final p in d.keepPhotos) {
+      f.fields.add(MapEntry('keep_photos[]', '${p.id}'));
+    }
+    final res = await Api.dio.post(
+      '/cases/mine/${d.resubmitId}/resubmit',
+      data: f,
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
   /// يرجع رد الخادم: reference_no، risk_level...
   static Future<Map<String, dynamic>> send(CaseDraft d) async {
     final res = await Api.dio.post('/cases', data: await form(d));

@@ -19,17 +19,21 @@ class PhotosCard extends StatelessWidget {
   /// للعرض فقط (شاشة المراجعة): بلا حذف ولا إضافة
   final bool readOnly;
 
+  /// أقصى عدد للصور الجديدة (في التعديل: 5 ناقص الصور القديمة)
+  final int limit;
+
   const PhotosCard({
     super.key,
     required this.photos,
     required this.onAdd,
     required this.onRemove,
     this.readOnly = false,
+    this.limit = max,
   });
 
   Future<void> _add(BuildContext context) async {
     final pal = Pal.of(context);
-    final remaining = max - photos.length;
+    final remaining = limit - photos.length;
     if (remaining <= 0) return;
 
     // الكاميرا أو المعرض
@@ -115,8 +119,7 @@ class PhotosCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${photos.length}/$max',
-                style: TextStyle(
+                '${photos.length}/$limit',                style: TextStyle(
                   color: pal.gold,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -171,8 +174,7 @@ class PhotosCard extends StatelessWidget {
                     ),
                 ],
               ),
-            if (!readOnly && photos.length < max)
-              InkWell(
+            if (!readOnly && photos.length < limit)              InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => _add(context),
                 child: Container(

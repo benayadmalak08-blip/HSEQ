@@ -12,23 +12,77 @@ class CaseNotifier
     {
     }
 
-    // UC-45 خطوة 9: إشعار منسّق HSEQ – الموقع
+    // UC-45 خطوة 9: إشعار منسّق HSEQ – الحقل
     public function newCase(int $caseId, string $ref, string $site): void
     {
         $users = $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site));
 
         foreach ($users as $u) {
-            $this->send($u, $caseId, 'New', 'بلاغ جديد', "بلاغ جديد {$ref} بانتظار مراجعة منسق الموقع.");
+            $this->send($u, 'case', $caseId, 'New', 'بلاغ جديد', "بلاغ جديد {$ref} بانتظار مراجعة منسق الحقل.");
         }
     }
+    // البلاغ المُرجَع عُدّل وأُعيد إرساله ← منسّق HSEQ – الحقل
+    public function resubmittedCase(int $caseId, string $ref, string $site): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site));
 
+        foreach ($users as $u) {
+            $this->send($u, 'case', $caseId, 'New', 'بلاغ معدَّل', "عُدّل البلاغ المُرجَع {$ref} وأُعيد إرساله لمراجعة منسق الحقل.");
+        }
+    }
+        // UC-14 / FR-42: الأخصائي أكّد تنفيذ إجراء ← مدير الإدارة
+    public function confirmedAction(int $caseId, string $ref): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'DepartmentManager'));
+
+        foreach ($users as $u) {
+            $this->send($u, 'case', $caseId, 'New', 'إجراء منفَّذ', "أُكّد تنفيذ إجراء في البلاغ {$ref}، بانتظار إغلاق مدير الإدارة.");
+        }
+    }
+        // UC-12: إرجاع البلاغ أو التقرير بسبب مكتوب ← صاحبه (أخصائي التقارير – الحقل)
+    public function returned(string $subjectType, int $subjectId, string $ref, int $userId, string $reason): void
+    {
+        $users = $this->users(fn ($q) => $q->where('id', $userId));
+
+        foreach ($users as $u) {
+            $this->send($u, $subjectType, $subjectId, 'Returned', 'عنصر مُرجَع', "أُرجع {$ref} إليك للتعديل. السبب: {$reason}");
+        }
+    }
     // UC-45 مسار 9أ: تنبيه عاجل للمراقب ومدير الإدارة عند LTI أو FAT
     public function urgent(int $caseId, string $ref, string $site, string $grade): void
     {
         $users = $this->users(fn ($q) => $q->whereIn('role', ['Monitor', 'DepartmentManager']));
 
         foreach ($users as $u) {
-            $this->send($u, $caseId, 'Urgent', 'بلاغ عاجل', "بلاغ عاجل {$ref}: حالة من درجة {$grade} في الموقع {$site}.");
+            $this->send($u, 'case', $caseId, 'Urgent', 'بلاغ عاجل', "بلاغ عاجل {$ref}: حالة من درجة {$grade} في الحقل {$site}.");
+        }
+    }
+
+    // UC-17 خطوة 7: إشعار منسّق HSEQ – الحقل بتقرير أسبوعي جديد
+    public function newWeeklyReport(int $reportId, string $ref, string $site): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site));
+
+        foreach ($users as $u) {
+            $this->send($u, 'weekly_report', $reportId, 'New', 'تقرير أسبوعي جديد', "تقرير أسبوعي جديد {$ref} بانتظار مراجعة منسق الحقل.");
+        }
+    }
+        // UC-36 خطوة 8: إشعار منسّق HSEQ – الحقل بتقرير شهري جديد
+    public function newMonthlyReport(int $reportId, string $ref, string $site): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site));
+
+        foreach ($users as $u) {
+            $this->send($u, 'monthly_report', $reportId, 'New', 'تقرير شهري جديد', "تقرير شهري جديد {$ref} بانتظار مراجعة منسق الحقل.");
+        }
+    }
+    // FR-81: رسالة جديدة في محادثة عنصر ← إشعار للدور الذي عنده العنصر في الإدارة
+    public function newMessage(string $subjectType, int $subjectId, string $ref, string $role): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', $role));
+
+        foreach ($users as $u) {
+            $this->send($u, $subjectType, $subjectId, 'New', 'رسالة جديدة', "رسالة جديدة في محادثة {$ref}.");
         }
     }
 
@@ -43,13 +97,16 @@ class CaseNotifier
         return $q->get();
     }
 
-    private function send(object $user, int $caseId, string $category, string $title, string $text): void
+    /**
+     * $subjectType: نوع العنصر الذي يفتحه الإشعار (case أو weekly_report أو monthly_report)
+     */
+    private function send(object $user, string $subjectType, int $subjectId, string $category, string $title, string $text): void
     {
-        // 1) يُحفظ في جدول الإشعارات (الجرس في التطبيق ولوحة الويب)
+        // 1) يُحفظ في جدول الإشعارات (الجرس في تطبيق الهاتف ولوحة التحكم)
         DB::table('notifications')->insert([
             'user_id'      => $user->id,
-            'subject_type' => 'case',
-            'subject_id'   => $caseId,
+            'subject_type' => $subjectType,
+            'subject_id'   => $subjectId,
             'category'     => $category,
             'text'         => $text,
             'is_read'      => false,
@@ -57,13 +114,15 @@ class CaseNotifier
             'updated_at'   => now(),
         ]);
 
-        // 2) يُرسل للهاتف بعد حفظ البلاغ نهائيًا فقط
+        // 2) يُرسل للهاتف بعد حفظ العملية نهائيًا فقط
         if ($user->fcm_token) {
             $token = $user->fcm_token;
-            DB::afterCommit(fn () => $this->fcm->send($token, $title, $text, [
-                'case_id'  => $caseId,
-                'category' => $category,
-            ]));
+            $data = $subjectType === 'case'
+                ? ['case_id' => $subjectId]          // كما كان، حتى لا يتغير ما يقرأه التطبيق
+                : ['subject_type' => $subjectType, 'subject_id' => $subjectId];
+            $data['category'] = $category;
+
+            DB::afterCommit(fn () => $this->fcm->send($token, $title, $text, $data));
         }
     }
 }

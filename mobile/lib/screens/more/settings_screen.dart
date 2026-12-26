@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-
+import '../../core/auth.dart';
 import '../../core/appearance.dart';
 import '../../core/ui.dart';
 import '../../l10n/strings.dart';
@@ -69,6 +69,11 @@ class SettingsScreen extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
                     children: [
+                      // ---------- بياناتي (UC-44، FR-11): للقراءة فقط ----------
+                      if (Auth.instance.user != null) ...[
+                        _MyData(user: Auth.instance.user!),
+                        const SizedBox(height: 14),
+                      ],
                       // ---------- التفضيلات ----------
                       SettingsGroup(
                         children: [
@@ -269,4 +274,97 @@ void showLanguageSheet(BuildContext context) {
       );
     },
   );
+}
+
+/// بطاقة «بياناتي»: الاسم، والرقم الوظيفي، والدور، والمكان، والبريد (FR-11)
+class _MyData extends StatelessWidget {
+  final AppUser user;
+
+  const _MyData({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+
+    Widget value(String v) => ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 190),
+      child: Text(
+        v,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.end,
+        style: TextStyle(
+          color: pal.text,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    final place = user.siteCode == null || user.siteCode!.isEmpty
+        ? tr('me.hq')
+        : '${tr('weekly.site')} ${user.siteCode}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+          child: Text(
+            tr('me.title'),
+            style: TextStyle(
+              color: pal.muted,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              icon: Icons.person_outline_rounded,
+              title: tr('me.name'),
+              trailing: value(user.name),
+            ),
+            SettingsRow(
+              icon: Icons.badge_outlined,
+              title: tr('login.empno'),
+              trailing: value(user.employeeNo),
+            ),
+            SettingsRow(
+              icon: Icons.work_outline_rounded,
+              title: tr('me.role'),
+              trailing: value(tr('roles.${user.role}')),
+            ),
+            SettingsRow(
+              icon: Icons.place_outlined,
+              title: tr('me.place'),
+              trailing: value(place),
+            ),
+            SettingsRow(
+              icon: Icons.alternate_email_rounded,
+              title: tr('me.email'),
+              trailing: value(user.email ?? '—'),
+            ),
+          ],
+        ),
+        // مسار 2أ: لا تعديل من هنا
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6, top: 8),
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: pal.muted, size: 15),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  tr('me.note'),
+                  style: TextStyle(color: pal.muted, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

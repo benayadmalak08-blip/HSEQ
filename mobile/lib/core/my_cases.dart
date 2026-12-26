@@ -20,6 +20,10 @@ class CaseSummary {
   final int riskScore;
   final String riskLevel;
   final String? firstPhoto; // أول صورة للبلاغ إن وُجدت
+  final String? returnReason; // سبب الإرجاع (لو البلاغ مُرجَع)
+
+  /// مُرجَع للأخصائي: مسودة ومعها سبب إرجاع
+  bool get isReturned => stage == 'Draft' && (returnReason ?? '').isNotEmpty;
 
   const CaseSummary({
     required this.id,
@@ -31,6 +35,7 @@ class CaseSummary {
     required this.riskScore,
     required this.riskLevel,
     this.firstPhoto,
+    this.returnReason,
   });
 
   factory CaseSummary.fromJson(Map<String, dynamic> j) => CaseSummary(
@@ -43,6 +48,7 @@ class CaseSummary {
     riskScore: (j['risk_score'] as num?)?.toInt() ?? 0,
     riskLevel: j['risk_level']?.toString() ?? 'Low',
     firstPhoto: j['first_photo']?.toString(),
+    returnReason: j['return_reason']?.toString(),
   );
 }
 

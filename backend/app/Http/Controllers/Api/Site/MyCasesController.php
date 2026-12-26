@@ -28,10 +28,12 @@ class MyCasesController extends Controller
         $cases = DB::table('cases')
             ->where('created_by', $request->user()->id)
             ->when(isset(self::STATUS[$status]), fn ($q) => $q->whereIn('stage', self::STATUS[$status]))
+                        // المُرجَع إلى الأخصائي: مسودة ومعها سبب الإرجاع
+            ->when($status === 'returned', fn ($q) => $q->where('stage', 'Draft')->whereNotNull('return_reason'))
             ->when(in_array($type, self::TYPES, true), fn ($q) => $q->where('case_type_code', $type))
             ->orderByDesc('id')
             ->select('id', 'reference_no', 'client_id', 'case_type_code', 'title',
-                     'stage', 'event_date', 'likelihood', 'severity', 'created_at')
+                     'stage', 'return_reason', 'event_date','likelihood', 'severity', 'created_at')
             // أول صورة للبلاغ (للعرض في الرئيسية)
             ->addSelect(['first_photo' => DB::table('case_photos')
                 ->select('path')

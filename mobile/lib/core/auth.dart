@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
 import 'my_cases.dart';
+import 'notifications.dart';
 
 /// الأدوار المسموح لها بالتطبيق
 const Set<String> kSiteRoles = {'SiteReportsSpecialist', 'SiteHSEQCoordinator'};
@@ -13,7 +14,8 @@ class AppUser {
   final String employeeNo;
   final String name;
   final String role;
-  final String? siteCode;
+  final String? siteCode; // فارغ = الإدارة الرئيسية
+  final String? email;
 
   const AppUser({
     required this.id,
@@ -21,6 +23,7 @@ class AppUser {
     required this.name,
     required this.role,
     this.siteCode,
+    this.email,
   });
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
@@ -29,10 +32,13 @@ class AppUser {
     name: j['name'] as String,
     role: j['role'] as String,
     siteCode: j['site_code'] as String?,
+    email: j['email'] as String?,
   );
 
   bool get isSpecialist => role == 'SiteReportsSpecialist';
 }
+
+
 
 /// خطأ: دور من أدوار الإدارة حاول الدخول من التطبيق
 class NotSiteRoleException implements Exception {}
@@ -134,5 +140,6 @@ class Auth extends ChangeNotifier {
     mustChangePassword = false;
     // لا تبقى بلاغات المستخدم السابق على الهاتف
     MyCases.instance.clear();
+    Notifications.instance.clear();
   }
 }

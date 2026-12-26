@@ -99,7 +99,7 @@ class StoreCaseController extends Controller
         // تفاصيل الحادث (INC فقط)
         $inc = null;
         if ($type === 'INC') {
-            $inc = $this->cleanIncident($data['incident']);
+                        $inc = self::cleanIncidentData($data['incident']);
             DB::table('incident_details')->insert(TableRow::make('incident_details', ['case_id' => $caseId] + $inc));
         }
 
@@ -175,8 +175,7 @@ class StoreCaseController extends Controller
     }
 
     // يفرّغ الحقول غير المنطبقة حتى لا تُحفظ قيم متضاربة
-    private function cleanIncident(array $i): array
-    {
+    public static function cleanIncidentData(array $i): array    {
         $type = $i['incident_type'];
         $harmed = in_array($i['harm_type'], ['Injury', 'OccupationalIllness'], true);
         $shutdown = $i['caused_shutdown'] === true;

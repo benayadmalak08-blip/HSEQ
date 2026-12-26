@@ -6,6 +6,10 @@ import '../../core/ui.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/app_widgets.dart';
 import 'settings_screen.dart';
+import 'archive_screen.dart';
+import '../actions/actions_screen.dart';
+
+
 
 /// المزيد: رأس الحساب، بطاقة الحقل، «الإعدادات» (تفتح صفحتها)، الخروج.
 class MoreTab extends StatelessWidget {
@@ -68,7 +72,31 @@ class MoreTab extends StatelessWidget {
                 // ---------- بطاقة الحقل ----------
                 _SiteCard(user: user),
                 const SizedBox(height: 18),
-
+                // ---------- الأرشيف (UC-25) ----------
+                SettingsGroup(
+                  children: [
+                    // ---------- الإجراءات (UC-49) ----------
+                    SettingsRow(
+                      icon: Icons.assignment_turned_in_outlined,
+                      title: tr('act.title'),
+                      trailing:
+                      Icon(Icons.chevron_right, color: pal.muted, size: 22),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ActionsScreen()),
+                      ),
+                    ),
+                    SettingsRow(
+                      icon: Icons.inventory_2_outlined,
+                      title: tr('arch.title'),
+                      trailing:
+                      Icon(Icons.chevron_right, color: pal.muted, size: 22),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ArchiveScreen()),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 // ---------- الإعدادات: سطر واحد يفتح صفحتها ----------
                 SettingsGroup(
                   children: [

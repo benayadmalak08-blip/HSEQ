@@ -163,6 +163,12 @@ class CaseDraft {
   List<ActionDraft> actions; // Corrective Action (FR-16)
   final IncidentDraft incident; // تفاصيل الحادث (INC فقط، FR-17)
 
+  /// تعديل بلاغ مُرجَع: رقمه في الخادم (null = بلاغ جديد)
+  int? resubmitId;
+
+  /// صور الخادم اللي تبقى مع البلاغ (keep_photos)
+  List<ServerPhoto> keepPhotos = [];
+
   CaseDraft._({
     required this.clientId,
     required this.type,
@@ -198,6 +204,53 @@ class CaseDraft {
     domain: 'Safety',
     eventAt: DateTime.now(),
   );
+  /// بلاغ مُرجَع من GET /cases/mine/{id}: يُفتح للتعديل وإعادة الإرسال
+  factory CaseDraft.fromServer(Map<String, dynamic> j) {
+    String s(String k) => j[k]?.toString() ?? '';
+    int? n(Object? v) => (v as num?)?.toInt();
+    final time = j['event_time']?.toString() ?? '00:00';
+
+    final d = CaseDraft._(
+      clientId: const Uuid().v4(), // الخادم ما يستعملهاش في إعادة الإرسال
+      type: s('type'),
+      domain: j['domain']?.toString() ?? 'Safety',
+      eventAt: DateTime.tryParse('${s('event_date')} $time') ?? DateTime.now(),
+      lat: (j['latitude'] as num?)?.toDouble(),
+      lng: (j['longitude'] as num?)?.toDouble(),
+      eventSite: s('event_site'),
+      location: s('location'),
+      equipment: s('equipment'),
+      contractorName: s('contractor_name'),
+      activity: s('activity'),
+      eventDepartmentId: n(j['event_department_id']),
+      title: s('title'),
+      description: s('description'),
+      potentialOutcome: s('potential_outcome'),
+      immediateAction: s('immediate_action'),
+      goldenRuleId: n(j['golden_rule_id']),
+      departmentId: n(j['concerned_department_id']),
+      likelihood: n(j['likelihood']),
+      severity: n(j['severity']),
+      actions: (j['actions'] as List? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .map((a) => ActionDraft(
+        description: a['description']?.toString() ?? '',
+        type: a['type']?.toString() ?? 'Corrective',
+        departmentId: n(a['department_id']),
+        dueDate: DateTime.tryParse(a['due_date']?.toString() ?? ''),
+      ))
+          .toList(),
+      incident: j['incident'] is Map
+          ? IncidentDraft.fromJson(Map<String, dynamic>.from(j['incident'] as Map))
+          : null,
+    );
+    d.resubmitId = n(j['id']);
+    d.keepPhotos = (j['photo_items'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .map((p) => ServerPhoto(n(p['id'])!, p['path'].toString()))
+        .toList();
+    return d;
+  }
 
   /// مستوى الخطورة حسب الملحق (أ): منخفض 1–4، متوسط 5–10، عالٍ 12–25
   int? get riskScore =>
@@ -262,4 +315,11 @@ class CaseDraft {
         Map<String, dynamic>.from(j['incident'] as Map))
         : null,
   );
+}
+
+/// صورة محفوظة في الخادم (لتعديل بلاغ مُرجَع)
+class ServerPhoto {
+  final int id;
+  final String path; // مسار في storage
+  const ServerPhoto(this.id, this.path);
 }

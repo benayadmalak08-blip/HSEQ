@@ -50,7 +50,11 @@ class _ActionSheetState extends State<_ActionSheet> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: a.dueDate ?? now,
+      // تاريخ قديم فات (بلاغ مُرجَع): تفتح على اليوم
+      initialDate: (a.dueDate == null ||
+          a.dueDate!.isBefore(DateTime(now.year, now.month, now.day)))
+          ? now
+          : a.dueDate!,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
     );

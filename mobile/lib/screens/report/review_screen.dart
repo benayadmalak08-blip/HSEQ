@@ -45,10 +45,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
       : (v == v.roundToDouble() ? v.toInt().toString() : v.toString());
   Future<void> _send() async {
     setState(() => _sending = true);
+    final isResubmit = d.resubmitId != null;
     try {
-      final data = await CaseSender.send(d);
+      final data = isResubmit
+          ? await CaseSender.resubmit(d)
+          : await CaseSender.send(d);
       // كان مسودة محفوظة: تُحذف من الهاتف بعد الإرسال
-      await Drafts.instance.remove(d.clientId);
+      if (!isResubmit) await Drafts.instance.remove(d.clientId);
       MyCases.instance.refresh();
       if (!mounted) return;
       await _showSent(
@@ -58,8 +61,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
       if (!mounted) return;
-      if (Api.isNetworkError(e)) {
-        // UC-06 مسار 7أ: يُحفظ «بانتظار المزامنة» ويُرسل عند عودة الاتصال
+      // UC-06 مسار 7أ: البلاغ الجديد فقط يُحفظ «بانتظار المزامنة»
+      if (!isResubmit && Api.isNetworkError(e)) {
         await Drafts.instance.save(d, 'pending');
         if (!mounted) return;
         await _showQueued();
@@ -69,7 +72,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: Text(Api.serverMessage(e) ?? tr('login.error_generic')),
+          content: Text(Api.isNetworkError(e)
+              ? tr('ret.need_net')
+              : (Api.serverMessage(e) ?? tr('login.error_generic'))),
         ));
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -512,7 +517,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             const Icon(Icons.send_rounded, size: 18),
                             const SizedBox(width: 8),
                             Text(
-                              tr('report.send'),
+                              d.resubmitId != null ? tr('ret.resend') : tr('report.send'),
                               style: const TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,

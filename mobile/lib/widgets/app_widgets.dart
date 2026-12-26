@@ -4,6 +4,10 @@ import 'package:flutter/services.dart';
 import '../core/appearance.dart';
 import '../core/ui.dart';
 import '../l10n/strings.dart';
+import '../core/notifications.dart';
+import '../screens/more/notifications_screen.dart';
+import '../core/ui.dart';
+
 
 /// قطع مشتركة لكل الشاشات الداخلية: البطاقة، الدائرة، رأس الصفحة، الجرس،
 /// عنوان القسم، رسالة «قيد الإنشاء»، وخيار النوافذ الصغيرة.
@@ -114,15 +118,41 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-class BellButton extends StatelessWidget {
+/// الجرس: عدد غير المقروء، والضغط يفتح الإشعارات (FR-82)
+class BellButton extends StatefulWidget {
   const BellButton({super.key});
+
+  @override
+  State<BellButton> createState() => _BellButtonState();
+}
+
+class _BellButtonState extends State<BellButton> {
+  @override
+  void initState() {
+    super.initState();
+    Notifications.instance.loadCount();
+  }
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
-    return IconButton(
-      onPressed: () => showSoon(context),
-      icon: Icon(Icons.notifications_none_rounded, color: pal.text, size: 26),
+    return ListenableBuilder(
+      listenable: Notifications.instance,
+      builder: (context, _) {
+        final n = Notifications.instance.unread;
+        return IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+          ),
+          icon: Badge(
+            isLabelVisible: n > 0,
+            label: Text(n > 99 ? '99+' : '$n'),
+            backgroundColor: kErrLine,
+            child: Icon(Icons.notifications_none_rounded,
+                color: pal.text, size: 26),
+          ),
+        );
+      },
     );
   }
 }

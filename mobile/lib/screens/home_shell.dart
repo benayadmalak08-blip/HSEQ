@@ -11,6 +11,7 @@ import '../widgets/app_widgets.dart';
 import 'home/home_tab.dart';
 import 'more/more_tab.dart';
 import 'report/type_sheet.dart';
+import 'reports/reports_tab.dart';
 import 'cases/my_cases_tab.dart';
 
 /// الهيكل بعد الدخول: الصفحات + شريط سفلي زجاجي.
@@ -38,7 +39,10 @@ class _HomeShellState extends State<HomeShell> {
       user.isSpecialist
           ? const MyCasesTab()
           : SoonPage(title: tr('nav.list'), icon: Icons.list_alt_rounded),      SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline),
-      SoonPage(title: tr('nav.reports'), icon: Icons.description_outlined),
+      // التقارير: الأخصائي يعبّئ التقرير الأسبوعي. المنسق: مع ميزة المراجعة
+      user.isSpecialist
+          ? const ReportsTab()
+          : SoonPage(title: tr('nav.reports'), icon: Icons.description_outlined),
       // بدون const عمدًا: حتى تتحدّث النصوص فورًا لما تتبدّل اللغة
       // ignore: prefer_const_constructors
       MoreTab(),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'auth.dart';
+import 'notifications.dart';
 
 /// إشعارات الهاتف (Firebase):
 /// بعد الدخول يُسجَّل رمز الجهاز في الخادم، وعند الخروج يُلغى.
@@ -30,6 +31,10 @@ class Push {
 
     // إشعار وصل والتطبيق مفتوح: شريط صغير أسفل الشاشة
     FirebaseMessaging.onMessage.listen((msg) {
+      // إشعار جديد: الجرس يتحدث، والقائمة لو مفتوحة
+      Notifications.instance.loaded
+          ? Notifications.instance.refresh()
+          : Notifications.instance.loadCount();
       final n = msg.notification;
       if (n == null) return;
       final text = [n.title, n.body]

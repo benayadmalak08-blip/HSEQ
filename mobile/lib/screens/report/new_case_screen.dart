@@ -16,6 +16,7 @@ import 'photos_card.dart';
 import 'review_screen.dart';
 import 'risk_matrix.dart';
 import 'type_sheet.dart';
+import '../../core/my_cases.dart';
 
 /// نموذج البلاغ الجديد (UC-06، UC-07).
 /// الحقول بنفس أعمدة سجل الشركة وترتيبها.
@@ -68,7 +69,9 @@ class _NewCaseScreenState extends State<NewCaseScreen> {
                     child: Column(
                       children: [
                         Text(
-                          tr('report.new'),
+                          widget.draft?.resubmitId != null
+                              ? tr('ret.edit_title')
+                              : tr('report.new'),
                           style: TextStyle(
                             color: pal.text,
                             fontSize: 19,
@@ -509,13 +512,58 @@ class _CaseFormState extends State<_CaseForm> {
                 // ---------- الصور (FR-14) ----------
                 SectionTitle(tr('report.sec_photos')),
                 AppCard(
-                  child: PhotosCard(
-                    photos: d.photos,
-                    onAdd: (paths) => setState(() => d.photos.addAll(paths)),
-                    onRemove: (i) => setState(() => d.photos.removeAt(i)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // صور البلاغ المُرجَع المحفوظة في الخادم: X يشيلها
+                      if (d.keepPhotos.isNotEmpty) ...[
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final p in d.keepPhotos)
+                              Stack(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.network(
+                                      storageUrl(p.path),
+                                      width: 76,
+                                      height: 76,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 2,
+                                    left: 2,
+                                    child: GestureDetector(
+                                      onTap: () => setState(
+                                              () => d.keepPhotos.remove(p)),
+                                      child: const CircleAvatar(
+                                        radius: 11,
+                                        backgroundColor: Colors.black54,
+                                        child: Icon(Icons.close_rounded,
+                                            size: 14, color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      PhotosCard(
+                        limit: PhotosCard.max - d.keepPhotos.length,
+                        photos: d.photos,
+                        onAdd: (paths) =>
+                            setState(() => d.photos.addAll(paths)),
+                        onRemove: (i) =>
+                            setState(() => d.photos.removeAt(i)),
+                      ),
+                    ],
                   ),
                 ),
-
                 // ---------- التصنيف ----------
                 SectionTitle(tr('report.sec_classify')),
                 AppCard(
@@ -618,8 +666,8 @@ class _CaseFormState extends State<_CaseForm> {
 
           // ---------- الشريط الثابت تحت ----------
           _BottomBar(
-            onDraft: _saveDraft,
-            onReview: _review,
+            onDraft: d.resubmitId == null ? _saveDraft : null,
+    onReview: _review,
           ),
         ],
       ),
@@ -776,7 +824,7 @@ class _ActionTile extends StatelessWidget {
 
 /// «حفظ مسودة» و«مراجعة قبل الإرسال»
 class _BottomBar extends StatelessWidget {
-  final VoidCallback onDraft;
+  final VoidCallback? onDraft; // null في التعديل: بلا مسودة
   final VoidCallback onReview;
 
   const _BottomBar({required this.onDraft, required this.onReview});
@@ -791,11 +839,12 @@ class _BottomBar extends StatelessWidget {
         border: Border(top: BorderSide(color: pal.border)),
       ),
       child: Row(
-        children: [
-          Expanded(
-            child: SizedBox(
-              height: 50,
-              child: OutlinedButton(
+          children: [
+          if (onDraft != null) ...[
+    Expanded(
+    child: SizedBox(
+    height: 50,
+      child: OutlinedButton(
                 onPressed: onDraft,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: pal.text,
@@ -811,7 +860,8 @@ class _BottomBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             flex: 2,
             child: SizedBox(
