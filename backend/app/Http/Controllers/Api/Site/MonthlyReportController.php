@@ -321,7 +321,7 @@ class MonthlyReportController extends Controller
             'is_late'            => $row->stage === 'Draft' && MF::isLate($row->month),
             'stage'              => $row->stage,
             'status'             => $this->status($row),
-            'editable'           => $row->stage === 'Draft',
+           'editable'           => $row->stage === 'Draft' && auth()->user()?->role === 'SiteReportsSpecialist',   // المنسق يطّلع فقط
             'late_reason'        => $row->late_reason,
             'return_reason'      => $row->return_reason,
             'activities_summary' => $row->activities_summary,

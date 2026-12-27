@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
+import '../../core/auth.dart';
 import '../../core/appearance.dart';
 import '../../core/ui.dart';
 import '../../core/weekly_reports.dart';
@@ -10,6 +11,7 @@ import 'weekly_parts.dart';
 import 'weekly_preview_screen.dart';
 import 'weekly_section_screen.dart';
 import '../threads/thread_views.dart';
+import '../review/review_bar.dart';
 
 /// شاشة التقرير الأسبوعي كما في النموذج الأولي (الشكل 3.3-11):
 /// الرأس (الرقم المرجعي + المرحلة) وثلاثة تبويبات: التقرير | المسار | المحادثة.
@@ -136,6 +138,11 @@ class _WeeklyReportScreenState extends State<WeeklyReportScreen> {
         length: 3,
         child: Scaffold(
           backgroundColor: pal.bg,
+          // منسق HSEQ – الحقل: إرسال للإدارة أو إرجاع، والتقرير في مرحلته (UC-09، UC-12)
+          bottomNavigationBar: !(Auth.instance.user?.isSpecialist ?? true) &&
+                  _r.stage == 'SiteReview'
+              ? ReviewBar(type: 'weekly_report', id: _r.id, referenceNo: _r.referenceNo)
+              : null,
           body: SafeArea(
             child: Column(
               children: [

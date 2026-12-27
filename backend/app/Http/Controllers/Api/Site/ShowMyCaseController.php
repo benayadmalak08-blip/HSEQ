@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Site;
 
 use App\Http\Controllers\Controller;
+use App\Support\CaseEditLog;
 use App\Support\RiskLevel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -115,6 +116,8 @@ class ShowMyCaseController extends Controller
             'actions'              => $actions,
             'photos'               => $photos,
             'photo_items'          => $photoRows->map(fn ($p) => ['id' => $p->id, 'path' => $p->path]),
+            // سجل تعديلات البلاغ (FR-28)
+            'edits'                => CaseEditLog::forCase($c->id),
             'created_at'           => $c->created_at,
         ]);
     

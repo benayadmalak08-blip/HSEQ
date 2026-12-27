@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
+import '../../core/auth.dart';
 import '../../core/appearance.dart';
 import '../../core/case_detail.dart';
 import '../../core/my_cases.dart';
@@ -11,6 +12,7 @@ import '../report/type_sheet.dart';
 import '../threads/thread_views.dart';
 import '../report/case_draft.dart';
 import '../report/new_case_screen.dart';
+import '../review/review_bar.dart';
 
 /// تفاصيل بلاغ أرسله الأخصائي (FR-25، FR-26):
 /// الرأس (الرقم المرجعي + المرحلة) وثلاثة تبويبات: البلاغ | المسار | المحادثة
@@ -64,6 +66,13 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
       length: 3,
       child: Scaffold(
         backgroundColor: pal.bg,
+        // منسق HSEQ – الحقل: إرسال للإدارة أو إرجاع، والبلاغ في مرحلته (UC-09، UC-12)
+        bottomNavigationBar: c != null &&
+                !widget.archived &&
+                !(Auth.instance.user?.isSpecialist ?? true) &&
+                c.stage == 'SiteReview'
+            ? ReviewBar(type: 'case', id: widget.id, referenceNo: c.referenceNo)
+            : null,
         body: SafeArea(
           child: Column(
             children: [
@@ -180,7 +189,8 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
               title: tr('case.returned_title'),
               text: c.returnReason!,
             ),
-          if (c.isReturned) ...[
+          // تعديل المُرجَع وإعادة إرساله: للأخصائي فقط
+          if (c.isReturned && (Auth.instance.user?.isSpecialist ?? true)) ...[
             SizedBox(
               height: 48,
               child: ElevatedButton.icon(
@@ -403,6 +413,10 @@ class _CaseDetailScreenState extends State<CaseDetailScreen> {
               ],
             ),
           ],
+
+          // ---------- سجل التعديلات (FR-28) ----------
+          if ((c.raw['edits'] as List? ?? const []).isNotEmpty)
+            _EditLog(edits: List<Map>.from(c.raw['edits'] as List)),
         ],
       ),
     );
@@ -603,6 +617,69 @@ class _Banner extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// سجل تعديلات البلاغ: البيان، والقيمة السابقة والجديدة، ومن عدّل، ومتى (FR-28)
+class _EditLog extends StatelessWidget {
+  final List<Map> edits;
+
+  const _EditLog({required this.edits});
+
+  static String _v(Object? v) {
+    final t = v?.toString().trim() ?? '';
+    return t.isEmpty ? '—' : t;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Title(tr('elog.title')),
+        _Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < edits.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Divider(height: 1, color: pal.border),
+                  ),
+                Text(
+                  tr('elog.f.${edits[i]['field']}'),
+                  style: TextStyle(
+                      color: pal.text, fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                // تفاصيل الحادث: نص طويل، يكفي أنها عُدّلت
+                if (edits[i]['field'] == 'incident')
+                  Text(tr('elog.incident_changed'),
+                      style: TextStyle(color: pal.text, fontSize: 13))
+                else ...[
+                  Text('${tr('elog.old')}: ${_v(edits[i]['old_value'])}',
+                      style: TextStyle(
+                          color: pal.muted,
+                          fontSize: 12.5,
+                          decoration: TextDecoration.lineThrough)),
+                  Text('${tr('elog.new')}: ${_v(edits[i]['new_value'])}',
+                      style: TextStyle(color: pal.text, fontSize: 13)),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  '${_v(edits[i]['user'])} · ${tr('roles.${edits[i]['role']}')} · '
+                  '${_v(edits[i]['edited_at']).replaceFirst(RegExp(r':\d{2}$'), '')}',
+                  style: TextStyle(color: pal.gold, fontSize: 11.5),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

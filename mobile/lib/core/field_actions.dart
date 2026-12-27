@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 
@@ -103,5 +104,39 @@ class FieldActions {
         'late_reason': lateReason.trim(),
     });
     await Api.dio.post('/actions/$id/confirm', data: form);
+  }
+}
+
+/// الإجراءات المتأخرة في الحقل (رئيسية المنسق)
+class LateActions extends ChangeNotifier {
+  LateActions._();
+  static final instance = LateActions._();
+
+  List<FieldAction> items = [];
+  bool loaded = false;
+  bool loading = false;
+  Object? error;
+
+  Future<void> refresh() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final (list, _, _) = await FieldActions.list(late: true);
+      items = list;
+      loaded = true;
+    } catch (e) {
+      error = e;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  void clear() {
+    items = [];
+    loaded = false;
+    error = null;
+    notifyListeners();
   }
 }

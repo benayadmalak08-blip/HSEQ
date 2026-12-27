@@ -14,6 +14,12 @@ import '../cases/filtered_cases_screen.dart';
 import '../report/type_sheet.dart';
 import 'cases_map.dart';
 
+import '../../core/field_actions.dart';
+import '../../core/review.dart';
+import '../actions/actions_screen.dart';
+import '../cases/case_detail_screen.dart';
+import '../review/pending_list.dart';
+
 // ألوان ثابتة لكل نوع ولكل حالة (لا تتغيّر مع الترتيب)
 const _blue = Color(0xFF4F7BFF);
 const _green = Color(0xFF34C17B);
@@ -176,6 +182,10 @@ class _HomeTabState extends State<HomeTab> {
         if (!stats.loaded) stats.load();
         if (!MyMap.instance.loaded) MyMap.instance.load();
       }
+    } else {
+      // المنسق: بانتظار مراجعتي + المُرجَع من الإدارة + الإجراءات المتأخرة
+      ReviewInbox.instance.refresh();
+      LateActions.instance.refresh();
     }
   }
 
@@ -198,7 +208,12 @@ class _HomeTabState extends State<HomeTab> {
       listenable: Listenable.merge([store, stats]),
       builder: (context, _) => RefreshIndicator(
         color: pal.gold,
-        onRefresh: user.isSpecialist ? store.refresh : () async {},
+        onRefresh: user.isSpecialist
+            ? store.refresh
+            : () => Future.wait([
+                  ReviewInbox.instance.refresh(),
+                  LateActions.instance.refresh(),
+                ]),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(bottom: 110 + bottom),
@@ -235,7 +250,7 @@ class _HomeTabState extends State<HomeTab> {
                     ),
                   ),
                 ]
-                    : const [_Reveal(index: 1, child: _CoordinatorQuick())],
+                    : [_Reveal(index: 1, child: _CoordinatorQuick(onOpen: widget.onOpen))],
               ),
             ),
           ],
@@ -1368,42 +1383,219 @@ class _Empty extends StatelessWidget {
 }
 
 // ============================================================
-// المنسق: وصول سريع (ميزة المراجعة لاحقًا)
+// المنسق: وصول سريع + ما ينتظر مراجعته + المُرجَع من الإدارة + الإجراءات المتأخرة
+// (الـ SRS: «الرئيسية: ما ينتظر مراجعته، والمُرجَع من الإدارة، والإجراءات المتأخرة»)
 // ============================================================
 
 class _CoordinatorQuick extends StatelessWidget {
-  const _CoordinatorQuick();
+  final ValueChanged<int> onOpen;
+
+  const _CoordinatorQuick({required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
-    final List<(IconData, String)> actions = [
-      (Icons.fact_check_outlined, tr('home.to_review')),
-      (Icons.description_outlined, tr('nav.reports')),
-      (Icons.verified_outlined, tr('home.audits')),
-      (Icons.notifications_outlined, tr('nav.notif')),
-    ];
+    final inbox = ReviewInbox.instance;
+    final late = LateActions.instance;
+    final pal = Pal.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(tr('home.quick')),
-        Row(
+    void openPending() => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PendingScreen()),
+        );
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([inbox, late]),
+      builder: (context, _) {
+        final site = inbox.fromSite;
+        final hq = inbox.fromHq;
+        final n = inbox.items.length;
+
+        final List<(IconData, String, VoidCallback)> actions = [
+          (
+            Icons.fact_check_outlined,
+            n > 0 ? '${tr('home.to_review')} ($n)' : tr('home.to_review'),
+            openPending,
+          ),
+          (Icons.description_outlined, tr('nav.reports'), () => onOpen(3)),
+          (Icons.verified_outlined, tr('home.audits'), () => showSoon(context)),
+          // بلاغات الحقل (الإشعارات من الجرس فوق، حتى لا تتكرر)
+          (Icons.list_alt_rounded, tr('site.cases_title'), () => onOpen(1)),
+        ];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(
-                child: _QuickAction(
-                  icon: actions[i].$1,
-                  label: actions[i].$2,
-                  onTap: () => showSoon(context),
+            SectionTitle(tr('home.quick')),
+            Row(
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: actions[i].$1,
+                      label: actions[i].$2,
+                      onTap: actions[i].$3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+
+            // ---------- 1) ما ينتظر مراجعته ----------
+            SectionTitle(tr('rev.pending')),
+            if (inbox.loading && !inbox.loaded)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 30),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (inbox.error != null && inbox.items.isEmpty)
+              PendingEmpty(text: tr('rev.load_failed'))
+            else if (site.isEmpty)
+              _Empty(hint: tr('home.no_review_hint'))
+            else ...[
+              for (final item in site.take(5)) ...[
+                PendingTile(item: item),
+                const SizedBox(height: 10),
+              ],
+              if (site.length > 5)
+                TextButton(
+                  onPressed: openPending,
+                  style: TextButton.styleFrom(foregroundColor: pal.gold),
+                  child: Text('${tr('rev.view_all')} (${site.length})'),
                 ),
-              ),
             ],
+
+            // ---------- 2) المُرجَع من الإدارة ----------
+            if (hq.isNotEmpty) ...[
+              SectionTitle('${tr('home.from_hq')} (${hq.length})'),
+              for (final item in hq) ...[
+                PendingTile(item: item),
+                const SizedBox(height: 10),
+              ],
+            ],
+
+            // ---------- 3) الإجراءات المتأخرة ----------
+            Row(
+              children: [
+                Expanded(
+                  child: SectionTitle(
+                    late.items.isEmpty
+                        ? tr('home.late_actions')
+                        : '${tr('home.late_actions')} (${late.items.length})',
+                  ),
+                ),
+                if (late.items.length > 3)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const ActionsScreen(initialFilter: 'late'),
+                        ),
+                      ),
+                      style: TextButton.styleFrom(foregroundColor: pal.gold),
+                      child: Text(tr('home.view_all')),
+                    ),
+                  ),
+              ],
+            ),
+            if (late.loading && !late.loaded)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (late.items.isEmpty)
+              AppCard(
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_circle_outline_rounded,
+                        color: Color(0xFF34C17B), size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        late.error != null
+                            ? tr('act.load_failed')
+                            : tr('home.no_late_actions'),
+                        style: TextStyle(color: pal.muted, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              for (final a in late.items.take(3)) ...[
+                _LateActionTile(action: a),
+                const SizedBox(height: 10),
+              ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// إجراء متأخر: البلاغ، والوصف، والجهة المسؤولة، والموعد بالأحمر. يفتح البلاغ
+class _LateActionTile extends StatelessWidget {
+  final FieldAction action;
+
+  const _LateActionTile({required this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final a = action;
+
+    return _Pressable(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              CaseDetailScreen(id: a.caseId, referenceNo: a.referenceNo),
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: pal.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: kErrLine.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: kErrLine.withValues(alpha: 0.12),
+              ),
+              child: const Icon(Icons.schedule_rounded,
+                  color: kErrLine, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(a.referenceNo,
+                      style: TextStyle(
+                          color: pal.text,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(a.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: pal.text, fontSize: 12.5)),
+                  const SizedBox(height: 2),
+                  Text('${a.department} · ${tr('act.due')}: ${a.dueDate}',
+                      style: const TextStyle(color: kErrLine, fontSize: 11.5)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: pal.muted, size: 20),
           ],
         ),
-        SectionTitle(tr('home.recent')),
-        _Empty(hint: tr('home.no_review_hint')),
-      ],
+      ),
     );
   }
 }

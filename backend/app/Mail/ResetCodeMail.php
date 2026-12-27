@@ -17,7 +17,7 @@ class ResetCodeMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'رمز استعادة كلمة المرور — نظام HSEQ');
+        return new Envelope(subject: 'رمز التحقق لاستعادة كلمة المرور – نظام HSEQ');
     }
 
     public function content(): Content

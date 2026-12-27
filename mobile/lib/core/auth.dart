@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api.dart';
 import 'my_cases.dart';
 import 'notifications.dart';
+import 'field_actions.dart';
+import 'review.dart';
 
 /// الأدوار المسموح لها بالتطبيق
 const Set<String> kSiteRoles = {'SiteReportsSpecialist', 'SiteHSEQCoordinator'};
@@ -141,5 +143,7 @@ class Auth extends ChangeNotifier {
     // لا تبقى بلاغات المستخدم السابق على الهاتف
     MyCases.instance.clear();
     Notifications.instance.clear();
+    ReviewInbox.instance.clear();
+    LateActions.instance.clear();
   }
 }

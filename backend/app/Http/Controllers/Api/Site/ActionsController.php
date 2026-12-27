@@ -31,6 +31,8 @@ class ActionsController extends Controller
         $site = $request->user()->site_code;
         $status = (string) $request->query('status', '');
         $today = now()->toDateString();
+        // التأكيد للأخصائي فقط (UC-14)؛ المنسق يطّلع (الرئيسية: الإجراءات المتأخرة)
+        $canConfirm = $request->user()->role === 'SiteReportsSpecialist';
 
         $rows = DB::table('case_actions as a')
             ->join('cases as c', 'c.id', '=', 'a.case_id')
@@ -44,10 +46,10 @@ class ActionsController extends Controller
                 'a.description', 'a.type', 'd.name as department', 'a.due_date',
                 'a.closure_stage', 'a.return_reason', 'a.manager_message', 'a.proof_photo_path', 'a.closed_at',
             ])
-            ->map(function ($a) use ($today) {
+            ->map(function ($a) use ($today, $canConfirm) {
                 $a->due_date = substr((string) $a->due_date, 0, 10);
                 $a->is_late = in_array($a->closure_stage, self::OPEN, true) && $a->due_date < $today;
-                $a->can_confirm = in_array($a->closure_stage, self::OPEN, true) && $a->case_stage === 'InExecution';
+                $a->can_confirm = $canConfirm && in_array($a->closure_stage, self::OPEN, true) && $a->case_stage === 'InExecution';
 
                 return $a;
             });

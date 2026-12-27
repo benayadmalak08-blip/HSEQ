@@ -17,7 +17,7 @@ class WelcomeAccountMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'تم إنشاء حسابك في نظام HSEQ');
+        return new Envelope(subject: 'إنشاء حساب في نظام HSEQ – بيانات الدخول');
     }
 
     public function content(): Content

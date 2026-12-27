@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-
+import 'auth.dart';
 import 'api.dart';
 
 /// التقرير الأسبوعي للحقل (UC-17، FR-47 إلى FR-52):
@@ -387,7 +387,9 @@ class WeeklyReports {
 
   /// تقارير الحقل التي أُنشئت (الأحدث أولًا) + عدد كل حالة
   static Future<WeeklyList> list() async {
-    final res = await Api.dio.get('/weekly-reports');
+      final res = await Api.dio.get((Auth.instance.user?.isSpecialist ?? true)
+        ? '/weekly-reports'
+        : '/review/weekly-reports');
     final items = (res.data['items'] as List)
         .map((e) => WeeklyItem.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -422,7 +424,9 @@ class WeeklyReports {
 
   /// التقرير كاملًا
   static Future<WeeklyReport> get(int id) async {
-    final res = await Api.dio.get('/weekly-reports/$id');
+    final res = await Api.dio.get((Auth.instance.user?.isSpecialist ?? true)
+        ? '/weekly-reports/$id'
+        : '/review/weekly-reports/$id');
     return WeeklyReport.fromJson(res.data as Map<String, dynamic>);
   }
 

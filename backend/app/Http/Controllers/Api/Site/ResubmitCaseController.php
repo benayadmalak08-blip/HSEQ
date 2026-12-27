@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Site;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResubmitCaseRequest;
 use App\Services\CaseNotifier;
+use App\Support\CaseEditLog;
 use App\Support\RiskLevel;
 use App\Support\TableRow;
 use Illuminate\Http\JsonResponse;
@@ -47,6 +48,7 @@ class ResubmitCaseController extends Controller
         $removed = [];
         try {
             DB::transaction(function () use ($request, $data, $case, $user, $keep, $notifier, &$stored, &$removed) {
+                $before = CaseEditLog::snapshot($case->id);   // لقطة قبل التعديل (FR-28)
                 $actions = $data['actions'] ?? [];
 
                 DB::table('cases')->where('id', $case->id)->update([
@@ -107,6 +109,9 @@ class ResubmitCaseController extends Controller
                         'due_date'      => $a['due_date'],
                     ]));
                 }
+
+                // FR-28: كل تعديل على البلاغ يُسجَّل، ومنها تعديل الأخصائي للمُرجَع
+                CaseEditLog::record($case->id, $user->id, $before, CaseEditLog::snapshot($case->id));
 
                 DB::table('stage_transitions')->insert([
                     'subject_type' => 'case',

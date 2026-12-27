@@ -23,13 +23,15 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final store = Notifications.instance;
   String? _filter; // null = الكل
+  bool _showDone = false; // false = يحتاج تصرفك، true = تمت
 
   static const _cats = ['Urgent', 'Returned', 'New'];
 
   @override
   void initState() {
     super.initState();
-    store.refresh();
+    // UC-28: تُعرض ثم تُعلَّم مقروءة (FR-85: يتحدّث رقم الجرس)
+    store.refresh().then((_) => store.markSeen());
   }
 
   Color _color(String cat) => switch (cat) {
@@ -46,6 +48,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _open(AppNotification n) async {
     store.markRead(n);
+    // بعد الرجوع من العنصر: يتحدّث «يحتاج تصرفك / تمت»
+    Future<void> back() => store.refresh();
     final id = n.subjectId;
     if (id == null) return;
     try {
@@ -59,7 +63,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           page = MonthlyReportScreen(report: await MonthlyReports.get(id));
       }
       if (page == null || !mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
+      back();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -79,9 +84,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: ListenableBuilder(
           listenable: store,
           builder: (context, _) {
-            final list = _filter == null
-                ? store.items
-                : store.items.where((n) => n.category == _filter).toList();
+            final list = store.items
+                .where((n) => n.isDone == _showDone)
+                .where((n) => _filter == null || n.category == _filter)
+                .toList();
 
             return Column(
               children: [
@@ -104,13 +110,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               fontWeight: FontWeight.w800),
                         ),
                       ),
-                      if (store.unread > 0)
-                        TextButton(
-                          onPressed: store.markAllRead,
-                          style:
-                          TextButton.styleFrom(foregroundColor: pal.gold),
-                          child: Text(tr('notif.read_all')),
+                    ],
+                  ),
+                ),
+
+                // يحتاج تصرفك / تمت
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Row(
+                    children: [
+                      for (final done in [false, true]) ...[
+                        Expanded(
+                          child: ChoiceChip(
+                            label: SizedBox(
+                              width: double.infinity,
+                              child: Text(
+                                done
+                                    ? '${tr('notif.done')} (${store.done})'
+                                    : '${tr('notif.pending')} (${store.unread})',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            selected: _showDone == done,
+                            onSelected: (_) => setState(() => _showDone = done),
+                            showCheckmark: false,
+                            selectedColor: (done
+                                    ? const Color(0xFF34C17B)
+                                    : const Color(0xFFE8893A))
+                                .withValues(alpha: 0.22),
+                            labelStyle: TextStyle(
+                                color: pal.text, fontWeight: FontWeight.w700),
+                            side: BorderSide(color: pal.border),
+                            backgroundColor: pal.surface,
+                          ),
                         ),
+                        if (!done) const SizedBox(width: 8),
+                      ],
                     ],
                   ),
                 ),
@@ -163,7 +198,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           else if (store.error != null && store.items.isEmpty)
                             _Empty(text: tr('notif.load_failed'))
                           else if (list.isEmpty)
-                              _Empty(text: tr('notif.empty'))
+                              _Empty(
+                                  text: _showDone
+                                      ? tr('notif.none_done')
+                                      : tr('notif.none_pending'))
                             else
                               for (final n in list) ...[
                                 _Tile(
@@ -208,6 +246,9 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    // تم: رمادي وعليه ✓
+    final color = n.isDone ? const Color(0xFF34C17B) : this.color;
+    final icon = n.isDone ? Icons.check_circle_outline_rounded : this.icon;
     final time = n.createdAt == null
         ? ''
         : DateFormat('dd/MM/yyyy  HH:mm').format(n.createdAt!);
@@ -243,7 +284,9 @@ class _Tile extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        tr('notif.cat.${n.category}'),
+                        n.isDone
+                            ? '${tr('notif.cat.${n.category}')} · ${tr('notif.done_tag')}'
+                            : tr('notif.cat.${n.category}'),
                         style: TextStyle(
                             color: color,
                             fontSize: 12,
@@ -258,9 +301,10 @@ class _Tile extends StatelessWidget {
                   Text(
                     n.text,
                     style: TextStyle(
-                      color: pal.text,
+                      color: n.isDone ? pal.muted : pal.text,
                       fontSize: 13.5,
                       fontWeight: n.isRead ? FontWeight.w400 : FontWeight.w700,
+                      decoration: n.isDone ? TextDecoration.lineThrough : null,
                     ),
                   ),
                 ],

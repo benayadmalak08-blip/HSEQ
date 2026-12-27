@@ -29,6 +29,9 @@ use App\Http\Controllers\Api\Site\ShowMyCaseController;
 use App\Http\Controllers\Api\Site\ArchiveController;
 use App\Http\Controllers\Api\Site\ShowArchivedCaseController;
 use App\Http\Controllers\Api\Site\ActionsController;
+use App\Http\Controllers\Api\Site\ReviewController;
+use App\Http\Controllers\Api\Site\ShowSiteCaseController;
+use App\Http\Controllers\Api\Site\SiteCasesController;
 
 Route::post('/login', [AuthController::class, 'login']);
 // نسيت كلمة المرور: رمز للبريد ثم كلمة جديدة (محدودة المحاولات)
@@ -58,6 +61,9 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist,SiteHSEQCoordinat
     Route::get('/archive/cases', [ArchiveController::class, 'cases']);
     Route::get('/archive/cases/{id}', ShowArchivedCaseController::class)->whereNumber('id');
     Route::get('/archive/reports', [ArchiveController::class, 'reports']);
+
+    // إجراءات الحقل (UC-49): الأخصائي يؤكد التنفيذ، والمنسق يطّلع
+    Route::get('/actions', [ActionsController::class, 'index']);
 });
   
 // تسجيل البلاغ: للأخصائي فقط (UC-45، الميزة 2)
@@ -71,8 +77,7 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist'])->group(functio
     Route::get('/cases/mine/{id}', ShowMyCaseController::class)->whereNumber('id'); // تفاصيل بلاغ أرسله
     Route::post('/cases/mine/{id}/resubmit', ResubmitCaseController::class)->whereNumber('id'); // تعديل المُرجَع وإعادة إرساله
     
-        // إجراءات الحقل (UC-49) وتأكيد التنفيذ (UC-14)
-    Route::get('/actions', [ActionsController::class, 'index']);
+        // تأكيد تنفيذ إجراء (UC-14)
     Route::post('/actions/{id}/confirm', [ActionsController::class, 'confirm'])->whereNumber('id');
     });
 
@@ -94,6 +99,19 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist'])->prefix('month
     Route::put('/{id}', [MonthlyReportController::class, 'update'])->whereNumber('id');                      // حفظ المسودة
     Route::get('/{id}/weekly-activities', [MonthlyReportController::class, 'weeklyActivities'])->whereNumber('id'); // تعبئة من الأسبوعي
     Route::post('/{id}/submit', [MonthlyReportController::class, 'submit'])->whereNumber('id');              // الإرسال لمنسق HSEQ – الحقل
+});
+// مراجعة منسق HSEQ – الحقل: الإرسال للإدارة (UC-09) والإرجاع للأخصائي (UC-12)
+Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator'])->prefix('review')->group(function () {
+    $only = ['type' => 'case|weekly_report|monthly_report', 'id' => '[0-9]+'];
+    Route::get('/pending', [ReviewController::class, 'pending']);
+    Route::get('/cases', SiteCasesController::class);                                                // كل بلاغات الحقل (FR-26)
+    Route::get('/weekly-reports', [WeeklyReportController::class, 'index']);                          // تقارير الحقل الأسبوعية
+    Route::get('/monthly-reports', [MonthlyReportController::class, 'index']);                        // تقارير الحقل الشهرية                                  // بانتظار مراجعتي
+    Route::get('/cases/{id}', ShowSiteCaseController::class)->whereNumber('id');
+    Route::get('/weekly-reports/{id}', [WeeklyReportController::class, 'show'])->whereNumber('id');   // تقرير أسبوعي للاطلاع
+    Route::get('/monthly-reports/{id}', [MonthlyReportController::class, 'show'])->whereNumber('id'); // تقرير شهري للاطلاع
+    Route::post('/{type}/{id}/forward', [ReviewController::class, 'forward'])->where($only);       // إرسال للإدارة
+    Route::post('/{type}/{id}/return', [ReviewController::class, 'sendBack'])->where($only);       // إرجاع بسبب
 });
 // المسار والمحادثة لعنصر من الحقل: بلاغ أو تقرير أسبوعي (FR-76 إلى FR-81)
 Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist,SiteHSEQCoordinator'])->prefix('threads')->group(function () {

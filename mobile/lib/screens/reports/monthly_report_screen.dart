@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api.dart';
+import '../../core/auth.dart';
 import '../../core/appearance.dart';
 import '../../core/monthly_reports.dart';
 import '../../core/ui.dart';
 import '../../l10n/strings.dart';
 import '../report/form_parts.dart';
 import '../threads/thread_views.dart';
+import '../review/review_bar.dart';
 import 'new_report_sheet.dart' show monthName;
 import 'reports_tab.dart';
 import 'weekly_parts.dart';
@@ -294,6 +296,11 @@ class _MonthlyReportScreenState extends State<MonthlyReportScreen> {
         length: 3,
         child: Scaffold(
           backgroundColor: pal.bg,
+          // منسق HSEQ – الحقل: إرسال للإدارة أو إرجاع، والتقرير في مرحلته (UC-09، UC-12)
+          bottomNavigationBar: !(Auth.instance.user?.isSpecialist ?? true) &&
+                  _r.stage == 'SiteReview'
+              ? ReviewBar(type: 'monthly_report', id: _r.id, referenceNo: _r.referenceNo)
+              : null,
           body: SafeArea(
             child: Column(
               children: [

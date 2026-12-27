@@ -35,6 +35,12 @@ class UpdateUserRoleController extends Controller
             return response()->json(['message' => 'لا يمكن تغيير دور آخر حساب مفعّل بهذا الدور.'], 409);
         }
 
+        // أخصائي واحد ومنسق واحد مفعّلان لكل حقل (يُفحص لو تغيّر الدور أو الحقل)
+        $changed = $data['role'] !== $user->role || $data['site_code'] !== $user->site_code;
+        if ($user->is_active && $changed && ($taken = $this->siteSlotTaken($data['role'], $data['site_code'], $user->id))) {
+            return $taken;
+        }
+
         $user->update(['role' => $data['role'], 'site_code' => $data['site_code']]);
         $this->logAction($actor->id, "تعديل دور حساب {$user->employee_no} إلى {$data['role']}");
 

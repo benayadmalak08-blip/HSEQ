@@ -14,12 +14,45 @@ trait ManagesUsers
         'HQCoordinator', 'Monitor', 'DepartmentManager', 'QualityCoordinator', 'SystemAdmin',
     ];
 
+    /**
+     * FR-118: آخر حساب مفعّل بدوره في الإدارة ما يتعطّلش وما يتبدّلش دوره.
+     * أدوار الحقل مستثناة: لكل حقل أخصائي واحد ومنسق واحد فقط، فلازم يقدر مدير النظام
+     * يعطّل الحالي قبل ما يضيف البديل. البلاغات مربوطة بالحقل، فتوصل للبديل تلقائيًا.
+     */
     protected function isLastActiveOfRole(User $user): bool
     {
+        if (in_array($user->role, $this->siteRoles, true)) {
+            return false;
+        }
+
         return User::where('role', $user->role)
             ->where('is_active', true)
-            ->when(in_array($user->role, $this->siteRoles), fn ($q) => $q->where('site_code', $user->site_code))
             ->count() <= 1;
+    }
+
+    /**
+     * قاعدة عمل: أخصائي تقارير واحد ومنسق HSEQ واحد مفعّلان لكل حقل (منع، بدون متابعة).
+     * يرجّع ردّ رفض (409) إذا وُجد حساب مفعّل آخر بنفس الدور في نفس الحقل.
+     */
+    protected function siteSlotTaken(string $role, ?string $siteCode, ?int $exceptId = null)
+    {
+        if (! $siteCode || ! in_array($role, $this->siteRoles, true)) {
+            return null;
+        }
+        $other = User::where('role', $role)
+            ->where('site_code', $siteCode)
+            ->where('is_active', true)
+            ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
+            ->first(['name', 'employee_no']);
+        if (! $other) {
+            return null;
+        }
+        $roleAr = $role === 'SiteHSEQCoordinator' ? 'منسق HSEQ – الحقل' : 'أخصائي التقارير – الحقل';
+
+        return response()->json([
+            'code'    => 'site_slot_taken',
+            'message' => "لا يمكن حفظ الحساب: يوجد حساب مفعّل بدور «{$roleAr}» في هذا الحقل ({$other->name} – {$other->employee_no}). يُرجى تعطيل الحساب الحالي أولًا.",
+        ], 409);
     }
 
     protected function userRow(User $u): array

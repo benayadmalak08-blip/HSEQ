@@ -42,6 +42,11 @@ class ToggleUserActiveController extends Controller
             }
         }
 
+        // عند التفعيل: أخصائي واحد ومنسق واحد مفعّلان لكل حقل
+        if ($data['is_active'] && ! $user->is_active && ($taken = $this->siteSlotTaken($user->role, $user->site_code, $user->id))) {
+            return $taken;
+        }
+
         $user->update(['is_active' => $data['is_active']]);
         $verb = $data['is_active'] ? 'تفعيل' : 'تعطيل';
         $this->logAction($actor->id, "{$verb} حساب {$user->employee_no}" . (!empty($data['reason']) ? " — {$data['reason']}" : ''));

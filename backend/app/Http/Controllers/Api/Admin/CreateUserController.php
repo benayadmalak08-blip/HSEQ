@@ -33,6 +33,10 @@ class CreateUserController extends Controller
         if (! in_array($data['role'], $this->siteRoles)) {
             $data['site_code'] = null;
         }
+        // أخصائي واحد ومنسق واحد مفعّلان لكل حقل
+        if ($taken = $this->siteSlotTaken($data['role'], $data['site_code'] ?? null)) {
+            return $taken;
+        }
 
         // كلمة مرور أولى عشوائية (حروف وأرقام)، تُرسل لبريد الموظف ولا يراها مدير النظام
         $initial = Str::password(10, true, true, false, false);

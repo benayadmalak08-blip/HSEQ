@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'api.dart';
+import 'auth.dart';
 import 'weekly_reports.dart' show BriefRow, ReportExists;
 
 /// التقرير الشهري للحقل (UC-36، FR-55 إلى FR-64):
@@ -254,7 +255,9 @@ class MonthlySubmitError implements Exception {
 
 class MonthlyReports {
   static Future<MonthlyList> list() async {
-    final res = await Api.dio.get('/monthly-reports');
+      final res = await Api.dio.get((Auth.instance.user?.isSpecialist ?? true)
+        ? '/monthly-reports'
+        : '/review/monthly-reports');
     final items = _list(res.data['items']).map(MonthlyItem.fromJson).toList();
     final counts = _map(res.data['counts']).map((k, v) => MapEntry(k, (v as num).toInt()));
     return MonthlyList(items, counts);
@@ -285,7 +288,9 @@ class MonthlyReports {
   }
 
   static Future<MonthlyReport> get(int id) async {
-    final res = await Api.dio.get('/monthly-reports/$id');
+       final res = await Api.dio.get((Auth.instance.user?.isSpecialist ?? true)
+        ? '/monthly-reports/$id'
+        : '/review/monthly-reports/$id');
     return MonthlyReport.fromJson(res.data as Map<String, dynamic>);
   }
 

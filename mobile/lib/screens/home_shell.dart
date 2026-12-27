@@ -13,6 +13,9 @@ import 'more/more_tab.dart';
 import 'report/type_sheet.dart';
 import 'reports/reports_tab.dart';
 import 'cases/my_cases_tab.dart';
+import 'review/site_cases_tab.dart';
+import 'review/site_reports_tab.dart';
+
 
 /// الهيكل بعد الدخول: الصفحات + شريط سفلي زجاجي.
 /// الأخصائي: زر «+» في النص يفتح أنواع البلاغ. المنسق: بدون زر وسط،
@@ -35,14 +38,12 @@ class _HomeShellState extends State<HomeShell> {
     // الترتيب ثابت: 0 الرئيسية، 1 البلاغات، 2 (غير مستخدم: «+» يفتح نافذة)، 3 التقارير، 4 المزيد
     final pages = <Widget>[
       HomeTab(onOpen: (i) => setState(() => _index = i)),
-      // البلاغات: الأخصائي يشوف بلاغاته. المنسق: مع ميزة المراجعة
-      user.isSpecialist
-          ? const MyCasesTab()
-          : SoonPage(title: tr('nav.list'), icon: Icons.list_alt_rounded),      SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline),
-      // التقارير: الأخصائي يعبّئ التقرير الأسبوعي. المنسق: مع ميزة المراجعة
-      user.isSpecialist
-          ? const ReportsTab()
-          : SoonPage(title: tr('nav.reports'), icon: Icons.description_outlined),
+      // البلاغات: الأخصائي يشوف بلاغاته. المنسق: كل بلاغات الحقل (FR-26)
+      user.isSpecialist ? const MyCasesTab() : const SiteCasesTab(),
+      // 2: غير مستخدم («+» يفتح نافذة أنواع البلاغ)
+      SoonPage(title: tr('nav.new'), icon: Icons.add_circle_outline),
+      // التقارير: الأخصائي يعبّئ تقاريره. المنسق: تقارير الحقل وحالاتها
+      user.isSpecialist ? const ReportsTab() : const SiteReportsTab(),
       // بدون const عمدًا: حتى تتحدّث النصوص فورًا لما تتبدّل اللغة
       // ignore: prefer_const_constructors
       MoreTab(),

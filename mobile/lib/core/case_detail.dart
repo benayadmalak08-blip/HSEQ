@@ -1,5 +1,5 @@
 import 'api.dart';
-
+import 'auth.dart';
 /// بلاغ أرسله المستخدم بكل بياناته (GET /cases/mine/{id})
 class CaseDetail {
   final Map<String, dynamic> raw; // كل الحقول كما رجعت من الخادم
@@ -41,9 +41,13 @@ class CaseDetail {
   String? text(String k) => _s(k);
 
   /// archived = من الأرشيف (أي بلاغ مؤرشف من الحقل، للقراءة فقط)
-  static Future<CaseDetail> load(int id, {bool archived = false}) async {
-    final res = await Api.dio
-        .get(archived ? '/archive/cases/$id' : '/cases/mine/$id');
+ static Future<CaseDetail> load(int id, {bool archived = false}) async {
+    final path = archived
+        ? '/archive/cases/$id'
+        : (Auth.instance.user?.isSpecialist ?? true)
+            ? '/cases/mine/$id'
+            : '/review/cases/$id'; // منسق HSEQ – الحقل
+    final res = await Api.dio.get(path);
     return CaseDetail(Map<String, dynamic>.from(res.data as Map));
   }
 }

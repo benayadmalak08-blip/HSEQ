@@ -1,16 +1,19 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import 'ui.dart';
 
-/// نفس قالب شاشة الدخول، لشاشات الحساب (تغيير كلمة المرور، استعادة كلمة المرور...):
-/// اللغة فوق ← الشعار ← صورة المصفاة والعنوان فوق انعكاس الماء ← بطاقة زجاجية.
-/// البطاقة تطلع من تحت، والعنوان يظهر بالتدريج، مثل الدخول.
+/// نفس شكل شاشة الدخول بالضبط، لشاشات الحساب
+/// (تغيير كلمة المرور أول مرة، استعادة كلمة المرور):
+/// صورة الحقل خلفية أعلى الشاشة ← الشعار فوقها ← العنوان ← بطاقة زجاجية.
+/// العنوان يظهر بالتدريج، والبطاقة تطلع من تحت، مثل الدخول.
 class AuthLayout extends StatefulWidget {
-  /// العنوان الكبير فوق الصورة (مثل «مرحبًا بعودتك»)
+  /// العنوان الكبير فوق البطاقة (مثل «مرحبًا بعودتك»)
   final String title;
 
-  /// السطر الذهبي تحته بين خطين رفيعين
+  /// سطر ذهبي صغير تحت العنوان
   final String subtitle;
 
   /// أيقونة وعنوان البطاقة
@@ -66,203 +69,224 @@ class _AuthLayoutState extends State<AuthLayout>
     super.dispose();
   }
 
-  Widget _thinLine() => Expanded(
-    child: Container(
-      height: 1,
-      margin: const EdgeInsets.symmetric(horizontal: 14),
-      color: kBronze.withValues(alpha: 0.35),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final lang = AppLang.instance;
+    final imageH = MediaQuery.of(context).size.height * 0.48;
 
     return Scaffold(
       backgroundColor: kBg,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Column(
+      body: Stack(
+        children: [
+          // ---------- صورة الحقل: نفس خلفية شاشة الدخول ----------
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: imageH,
+            child: FadeTransition(
+              opacity: _headFade,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  FadeTransition(
-                    opacity: _headFade,
-                    child: Column(
-                      children: [
-                        // رجوع/خروج + اللغة
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 6, 12, 0),
-                          child: Row(
-                            children: [
-                              if (widget.leading != null) widget.leading!,
-                              const Spacer(),
-                              TextButton.icon(
-                                onPressed: () =>
-                                    lang.set(lang.isArabic ? 'en' : 'ar'),
-                                icon: const Icon(Icons.language, size: 18),
-                                label: Text(
-                                    lang.isArabic ? 'English' : 'العربية'),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFCDD1D9),
-                                  backgroundColor:
-                                  Colors.white.withValues(alpha: 0.06),
-                                  shape: const StadiumBorder(),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 6),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Image.asset(
-                          'assets/images/logo_full_dark.png',
-                          width: 250,
-                          filterQuality: FilterQuality.high,
-                        ),
-
-                        // الصورة والعنوان فوق انعكاس الماء
-                        Stack(
-                          alignment: Alignment.bottomCenter,
-                          children: [
-                            ShaderMask(
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (r) => const LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.transparent,
-                                  Colors.white,
-                                  Colors.white,
-                                  Colors.transparent,
-                                ],
-                                stops: [0, 0.22, 0.62, 1],
-                              ).createShader(r),
-                              child: Image.asset(
-                                'assets/images/login_refinery.jpg',
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    widget.title,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w800,
-                                      shadows: [
-                                        Shadow(
-                                          color: Colors.black54,
-                                          blurRadius: 12,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      _thinLine(),
-                                      Flexible(
-                                        flex: 4,
-                                        child: Text(
-                                          widget.subtitle,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            color: kBronze,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      _thinLine(),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  Image.asset(
+                    'assets/images/login_field.jpg',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(-0.55, 0),
+                    filterQuality: FilterQuality.medium,
                   ),
-
-                  const Spacer(),
-
-                  // البطاقة الزجاجية
-                  FadeTransition(
-                    opacity: _cardFade,
-                    child: SlideTransition(
-                      position: _cardSlide,
-                      child: Container(
-                        margin: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.045),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: kBronze.withValues(alpha: 0.28),
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x73000000),
-                              blurRadius: 40,
-                              offset: Offset(0, 20),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(widget.cardIcon,
-                                    color: kBronze, size: 28),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    widget.cardTitle,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            widget.child,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 14, top: 4),
-                    child: Text(
-                      'HSEQ · MELLITAH · 2026',
-                      style: TextStyle(
-                        color: Color(0xFF75777F),
-                        fontSize: 10.5,
-                        letterSpacing: 1.5,
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xCC000000),
+                          Color(0x8C000000),
+                          Color(0x4D000000),
+                          kBg,
+                        ],
+                        stops: [0, 0.3, 0.65, 1],
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+
+          // ---------- المحتوى ----------
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        FadeTransition(
+                          opacity: _headFade,
+                          child: Column(
+                            children: [
+                              // رجوع/خروج + اللغة
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                                child: Row(
+                                  children: [
+                                    if (widget.leading != null) widget.leading!,
+                                    const Spacer(),
+                                    TextButton.icon(
+                                      onPressed: () => lang
+                                          .set(lang.isArabic ? 'en' : 'ar'),
+                                      icon:
+                                          const Icon(Icons.language, size: 18),
+                                      label: Text(lang.isArabic
+                                          ? 'English'
+                                          : 'العربية'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        backgroundColor: Colors.black
+                                            .withValues(alpha: 0.35),
+                                        shape: const StadiumBorder(),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 14, vertical: 6),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Image.asset(
+                                'assets/images/logo_full_dark.png',
+                                width: 170,
+                                filterQuality: FilterQuality.high,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const Spacer(),
+
+                        // العنوان والسطر الذهبي فوق البطاقة مباشرة
+                        FadeTransition(
+                          opacity: _headFade,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              children: [
+                                Text(
+                                  widget.title,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                    shadows: [
+                                      Shadow(
+                                          color: Colors.black87,
+                                          blurRadius: 16),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  widget.subtitle,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: kBronze,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    shadows: [
+                                      Shadow(
+                                          color: Colors.black87,
+                                          blurRadius: 12),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // ---------- البطاقة الزجاجية (نفس الدخول) ----------
+                        FadeTransition(
+                          opacity: _cardFade,
+                          child: SlideTransition(
+                            position: _cardSlide,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(28),
+                                child: BackdropFilter(
+                                  filter:
+                                      ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                                  child: Container(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        22, 26, 22, 24),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.07),
+                                      borderRadius: BorderRadius.circular(28),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.12),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(widget.cardIcon,
+                                                color: kBronze, size: 28),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                widget.cardTitle,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 22),
+                                        widget.child,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 14, top: 14),
+                          child: Text(
+                            'HSEQ · MELLITAH · 2026',
+                            style: TextStyle(
+                              color: Color(0xFF75777F),
+                              fontSize: 10.5,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

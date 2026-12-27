@@ -12,7 +12,10 @@ import '../cases/case_detail_screen.dart';
 
 /// إجراءات الحقل (UC-49): الوصف والمسؤول والموعد والحالة، وعلامة «متأخر»
 class ActionsScreen extends StatefulWidget {
-  const ActionsScreen({super.key});
+  /// يفتح على فلتر معيّن، مثل 'late' من رئيسية المنسق
+  final String? initialFilter;
+
+  const ActionsScreen({super.key, this.initialFilter});
 
   @override
   State<ActionsScreen> createState() => _ActionsScreenState();
@@ -38,6 +41,7 @@ class _ActionsScreenState extends State<ActionsScreen> {
   @override
   void initState() {
     super.initState();
+    _filter = widget.initialFilter;
     _load();
   }
 

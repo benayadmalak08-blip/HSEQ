@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../l10n/strings.dart';
+import 'forgot_password_screen.dart';
 
 // ألوان الهوية (ذهبي هادئ أقل تشبّعًا)
 const _bg = Color(0xFF0B0B0D);
@@ -82,10 +83,12 @@ class _LoginScreenState extends State<LoginScreen>
     if (mounted) setState(() => _busy = false);
   }
 
-  // شاشة استعادة كلمة المرور تُبنى في الخطوة الجاية
+  // «نسيت كلمة المرور»: رمز على بريد الموظف، وهو يختار كلمة جديدة
   void _forgot() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(tr('common.soon'))),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ForgotPasswordScreen(employeeNo: _empNo.text.trim()),
+      ),
     );
   }
 

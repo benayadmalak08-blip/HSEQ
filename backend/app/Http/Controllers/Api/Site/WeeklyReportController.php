@@ -295,7 +295,7 @@ class WeeklyReportController extends Controller
             'is_late'       => $row->stage === 'Draft' && WF::isLate($from),
             'stage'         => $row->stage,
             'status'        => WF::status($row),
-            'editable'      => $row->stage === 'Draft',
+            'editable'      => $row->stage === 'Draft' && auth()->user()?->role === 'SiteReportsSpecialist',   // المنسق يطّلع فقط
             'late_reason'   => $row->late_reason,
             'return_reason' => $row->return_reason,
             'schema'        => WF::schemaForApp(),

@@ -79,49 +79,8 @@ class _PathViewState extends State<PathView>
           else if (_error != null && d == null)
             _Retry(message: _error!, onRetry: _load)
           else if (d != null) ...[
-              // عند من العنصر الآن
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: kBronze.withValues(alpha: pal.dark ? 0.08 : 0.10),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: pal.goldBorder),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      d.holderRole == null
-                          ? Icons.task_alt_rounded
-                          : Icons.person_pin_circle_outlined,
-                      color: pal.gold,
-                      size: 24,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tr('stage.${d.stage}'),
-                            style: TextStyle(
-                              color: pal.text,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            d.holderRole == null
-                                ? tr('thread.closed')
-                                : '${tr('thread.now_at')}: ${_role(d.holderRole)}',
-                            style: TextStyle(color: pal.muted, fontSize: 12.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // عند من العنصر الآن، ومن وقتاش
+              _HolderCard(data: d),
               const SizedBox(height: 18),
               if (d.items.isEmpty)
                 Text(
@@ -130,8 +89,9 @@ class _PathViewState extends State<PathView>
                   style: TextStyle(color: pal.muted, fontSize: 13.5),
                 )
               else
-                for (var i = 0; i < d.items.length; i++)
-                  _StepRow(step: d.items[i], last: i == d.items.length - 1),
+                // الأحدث فوق
+                for (final (i, e) in _events(d.items, widget.type).reversed.indexed)
+                  _StepRow(event: e, last: i == d.items.length - 1),
             ],
         ],
       ),
@@ -139,83 +99,247 @@ class _PathViewState extends State<PathView>
   }
 }
 
-/// مرحلة واحدة في الخط الزمني
-class _StepRow extends StatelessWidget {
-  final PathStep step;
-  final bool last;
+// ------------------------------------------------------------
+// المسار: كل انتقال يُعرض كـ«حدث» (شن صار)، مش اسم المرحلة اللي وصلها
+// ------------------------------------------------------------
 
-  const _StepRow({required this.step, required this.last});
+/// ترتيب المراحل: الانتقال لمرحلة أقدم = إرجاع، ولأحدث = إحالة
+const _order = [
+  'Draft',
+  'SiteReview',
+  'HQReview',
+  'HQConfirm',
+  'MonitorApproval',
+  'ManagerApproval',
+  'InExecution',
+  'Closed',
+];
+
+/// صاحب كل مرحلة (نفس جدول الخادم)
+const _holder = {
+  'Draft': 'SiteReportsSpecialist',
+  'SiteReview': 'SiteHSEQCoordinator',
+  'HQReview': 'HQReportsSpecialist',
+  'HQConfirm': 'HQCoordinator',
+  'MonitorApproval': 'Monitor',
+  'ManagerApproval': 'DepartmentManager',
+  'InExecution': 'HQCoordinator',
+};
+
+enum _Kind { submitted, resubmitted, returned, forwarded, approved, closed, update }
+
+class _Event {
+  final _Kind kind;
+  final String title;
+  final PathStep step;
+
+  const _Event(this.kind, this.title, this.step);
+}
+
+List<_Event> _events(List<PathStep> steps, String type) {
+  final out = <_Event>[];
+  var returnedBefore = false;
+  final isCase = type == 'case';
+
+  for (final s in steps) {
+    final from = s.fromStage == null ? -1 : _order.indexOf(s.fromStage!);
+    final to = _order.indexOf(s.toStage);
+    final toRole = _holder[s.toStage];
+    final roleName = toRole == null ? '' : tr('roles.$toRole');
+
+    _Event e;
+    if (s.fromStage == s.toStage) {
+      // نفس المرحلة: تحديث، مثل تأكيد تنفيذ إجراء
+      e = _Event(_Kind.update, tr('path.update'), s);
+    } else if (s.toStage == 'Closed') {
+      e = _Event(_Kind.closed, tr('path.closed'), s);
+    } else if (s.toStage == 'InExecution' && from < to) {
+      e = _Event(_Kind.approved, tr('path.approved'), s);
+    } else if (from >= 0 && to < from) {
+      returnedBefore = true;
+      e = _Event(_Kind.returned, tr('path.returned').replaceAll('{role}', roleName), s);
+    } else if (s.toStage == 'SiteReview') {
+      e = returnedBefore
+          ? _Event(_Kind.resubmitted, tr('path.resubmitted'), s)
+          : _Event(
+              _Kind.submitted,
+              tr(isCase ? 'path.submitted_case' : 'path.submitted_report'),
+              s);
+    } else {
+      e = _Event(_Kind.forwarded, tr('path.forwarded').replaceAll('{role}', roleName), s);
+    }
+    out.add(e);
+  }
+  return out;
+}
+
+/// «منذ 3 ساعات»
+String _since(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 60) {
+    return tr('path.ago_m').replaceAll('{n}', '${d.inMinutes < 1 ? 1 : d.inMinutes}');
+  }
+  if (d.inHours < 24) return tr('path.ago_h').replaceAll('{n}', '${d.inHours}');
+  return tr('path.ago_d').replaceAll('{n}', '${d.inDays}');
+}
+
+/// عند من العنصر الآن، ومن وقتاش
+class _HolderCard extends StatelessWidget {
+  final PathData data;
+
+  const _HolderCard({required this.data});
 
   @override
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
+    final d = data;
+    final closed = d.holderRole == null;
+    final since = d.items.isEmpty ? null : _since(d.items.last.at);
+    final color = closed ? const Color(0xFF34C17B) : pal.gold;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: pal.dark ? 0.08 : 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            closed ? Icons.task_alt_rounded : Icons.person_pin_circle_outlined,
+            color: color,
+            size: 24,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  closed
+                      ? tr('thread.closed')
+                      : '${tr('thread.now_at')}: ${_role(d.holderRole)}',
+                  style: TextStyle(
+                    color: pal.text,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  since == null
+                      ? tr('stage.${d.stage}')
+                      : '${tr('stage.${d.stage}')} · ${tr('path.since').replaceAll('{t}', since)}',
+                  style: TextStyle(color: pal.muted, fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// حدث واحد في الخط الزمني: أيقونة ولون حسب نوعه، ومن، ومتى، والسبب
+class _StepRow extends StatelessWidget {
+  final _Event event;
+  final bool last;
+
+  const _StepRow({required this.event, required this.last});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    final step = event.step;
     final who = step.user == null
         ? tr('thread.by_system')
         : '${step.user!.name} · ${_role(step.user!.role)}';
+
+    final (IconData icon, Color color) = switch (event.kind) {
+      _Kind.submitted => (Icons.note_add_outlined, const Color(0xFF34C17B)),
+      _Kind.resubmitted => (Icons.send_rounded, const Color(0xFF4F7BFF)),
+      _Kind.returned => (Icons.undo_rounded, const Color(0xFFE8893A)),
+      _Kind.forwarded => (Icons.send_rounded, const Color(0xFF4F7BFF)),
+      _Kind.approved => (Icons.verified_outlined, const Color(0xFF34C17B)),
+      _Kind.closed => (Icons.task_alt_rounded, const Color(0xFF34C17B)),
+      _Kind.update => (Icons.edit_note_rounded, pal.gold),
+    };
+    final note = (step.note ?? '').trim();
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // النقطة والخط
+          // الأيقونة والخط
           SizedBox(
-            width: 26,
+            width: 30,
             child: Column(
               children: [
                 Container(
-                  width: 14,
-                  height: 14,
-                  margin: const EdgeInsets.only(top: 3),
+                  width: 28,
+                  height: 28,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: last ? pal.gold : pal.bg,
-                    border: Border.all(color: pal.gold, width: 2),
+                    color: color.withValues(alpha: 0.15),
                   ),
+                  child: Icon(icon, color: color, size: 16),
                 ),
                 if (!last)
                   Expanded(
-                    child: Container(width: 2, color: pal.goldBorder),
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: pal.border,
+                    ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.only(bottom: 20, top: 3),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('stage.${step.toStage}'),
+                    event.title,
                     style: TextStyle(
-                      color: pal.text,
+                      color: event.kind == _Kind.returned ? color : pal.text,
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(who, style: TextStyle(color: pal.gold, fontSize: 12.5)),
-                  const SizedBox(height: 2),
-                  Text(_when(step.at),
-                      style: TextStyle(color: pal.muted, fontSize: 12)),
-                  if ((step.note ?? '').trim().isNotEmpty) ...[
+                  Text(who, style: TextStyle(color: pal.muted, fontSize: 12.5)),
+                  if (note.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: pal.surface,
+                        color: event.kind == _Kind.returned
+                            ? color.withValues(alpha: 0.08)
+                            : pal.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: pal.border),
+                        border: Border.all(
+                          color: event.kind == _Kind.returned
+                              ? color.withValues(alpha: 0.35)
+                              : pal.border,
+                        ),
                       ),
                       child: Text(
-                        '${tr('thread.note')}: ${step.note!.trim()}',
+                        note,
                         style: TextStyle(
                             color: pal.text, fontSize: 13, height: 1.4),
                       ),
                     ),
                   ],
+                  const SizedBox(height: 4),
+                  Text(_when(step.at),
+                      style: TextStyle(color: pal.muted, fontSize: 11.5)),
                 ],
               ),
             ),

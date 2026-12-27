@@ -88,10 +88,10 @@ export default function Users() {
     return 'on'
   }
 
-  // FR-118: آخر حساب مفعّل بدوره في حقله (أدوار الحقل) أو في الإدارة ما يتعطّلش وما يتبدّلش دوره
-  const isLastActive = (u) => u.is_active && users.filter((x) =>
-    x.is_active && x.role === u.role &&
-    (!SITE_ROLES.includes(u.role) || x.site_code === u.site_code)).length <= 1
+  // FR-118: آخر حساب مفعّل بدوره في الإدارة ما يتعطّلش وما يتبدّلش دوره.
+  // أدوار الحقل مستثناة: لكل حقل أخصائي واحد ومنسق واحد، فيُعطَّل الحالي قبل إضافة البديل
+  const isLastActive = (u) => u.is_active && !SITE_ROLES.includes(u.role) &&
+    users.filter((x) => x.is_active && x.role === u.role).length <= 1
 
   // FR-116 وFR-122 وFR-118: متى يُقفل التعديل على حساب، ولماذا
   const lockReason = (u) => {
