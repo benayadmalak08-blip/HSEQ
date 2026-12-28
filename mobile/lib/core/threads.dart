@@ -113,8 +113,12 @@ class ChatData {
 class Threads {
   Threads._();
 
+  /// التدقيق وحالة عدم المطابقة لهما مسار الجودة: /quality/... ، والباقي /threads/...
+  static String _base(String type) =>
+      type == 'audit' || type == 'nonconformity' ? '/quality' : '/threads';
+
   static Future<PathData> path(String type, int id) async {
-    final res = await Api.dio.get('/threads/$type/$id/path');
+    final res = await Api.dio.get('${_base(type)}/$type/$id/path');
     final d = res.data as Map<String, dynamic>;
     return PathData(
       d['stage'].toString(),
@@ -126,14 +130,14 @@ class Threads {
   }
 
   static Future<ChatData> messages(String type, int id) async {
-    final res = await Api.dio.get('/threads/$type/$id/messages');
+    final res = await Api.dio.get('${_base(type)}/$type/$id/messages');
     return ChatData.fromJson(res.data as Map<String, dynamic>);
   }
 
   /// يرجع المحادثة كاملة بعد الإرسال
   static Future<ChatData> send(String type, int id, String text) async {
     final res =
-    await Api.dio.post('/threads/$type/$id/messages', data: {'text': text});
+    await Api.dio.post('${_base(type)}/$type/$id/messages', data: {'text': text});
     return ChatData.fromJson(res.data as Map<String, dynamic>);
   }
 }

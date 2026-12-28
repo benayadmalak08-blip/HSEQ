@@ -7,6 +7,7 @@ import 'my_cases.dart';
 import 'notifications.dart';
 import 'field_actions.dart';
 import 'review.dart';
+import 'quality.dart';
 
 /// الأدوار المسموح لها بالتطبيق
 const Set<String> kSiteRoles = {'SiteReportsSpecialist', 'SiteHSEQCoordinator'};
@@ -145,5 +146,6 @@ class Auth extends ChangeNotifier {
     Notifications.instance.clear();
     ReviewInbox.instance.clear();
     LateActions.instance.clear();
+    QualityStore.instance.clear();
   }
 }

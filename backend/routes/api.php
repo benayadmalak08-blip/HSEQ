@@ -32,6 +32,9 @@ use App\Http\Controllers\Api\Site\ActionsController;
 use App\Http\Controllers\Api\Site\ReviewController;
 use App\Http\Controllers\Api\Site\ShowSiteCaseController;
 use App\Http\Controllers\Api\Site\SiteCasesController;
+use App\Http\Controllers\Api\Site\QualityController;
+use App\Http\Controllers\Api\Hq\QualityReviewController;
+use App\Http\Controllers\Api\QualityThreadController;
 
 Route::post('/login', [AuthController::class, 'login']);
 // نسيت كلمة المرور: رمز للبريد ثم كلمة جديدة (محدودة المحاولات)
@@ -119,6 +122,37 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist,SiteHSEQCoordinat
     Route::get('/{type}/{id}/path', [ThreadController::class, 'path'])->where($only);          // المسار
     Route::get('/{type}/{id}/messages', [ThreadController::class, 'messages'])->where($only);  // رسائل المحادثة
     Route::post('/{type}/{id}/messages', [ThreadController::class, 'send'])->where($only);     // رسالة جديدة
+});
+
+// ---------- وحدة الجودة ----------
+// منسق HSEQ – الحقل (تطبيق الهاتف): UC-19، UC-31، UC-32، UC-55، UC-30
+Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator'])->prefix('quality')->group(function () {
+    Route::get('/audits', [QualityController::class, 'index']);                                            // التدقيقات وحالاتها + البحث
+    Route::post('/audits', [QualityController::class, 'storeAudit']);                                      // تسجيل تدقيق
+    Route::get('/audits/{id}', [QualityController::class, 'showAudit'])->whereNumber('id');                // التفاصيل
+    Route::put('/audits/{id}', [QualityController::class, 'resubmitAudit'])->whereNumber('id');            // تصحيح المُرجَع
+    Route::post('/audits/{id}/nonconformities', [QualityController::class, 'storeNcr'])->whereNumber('id'); // تسجيل حالة
+    Route::get('/nonconformities/{id}', [QualityController::class, 'showNcr'])->whereNumber('id');
+    Route::put('/nonconformities/{id}', [QualityController::class, 'resubmitNcr'])->whereNumber('id');
+    Route::post('/nonconformities/{id}/close', [QualityController::class, 'closeNcr'])->whereNumber('id'); // إقفال الإجراء
+});
+// المسار (التدقيق والحالة) والمحادثة (الحالة فقط): منسق الحقل والإدارة
+Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator,QualityCoordinator,DepartmentManager'])->prefix('quality')->group(function () {
+    $only = ['type' => 'audit|nonconformity', 'id' => '[0-9]+'];
+    Route::get('/{type}/{id}/path', [QualityThreadController::class, 'path'])->where($only);
+    Route::get('/{type}/{id}/messages', [QualityThreadController::class, 'messages'])->where(['type' => 'nonconformity', 'id' => '[0-9]+']);
+    Route::post('/{type}/{id}/messages', [QualityThreadController::class, 'send'])->where(['type' => 'nonconformity', 'id' => '[0-9]+']);
+});
+// الإدارة (API فقط حتى تُبنى شاشات الويب): منسق الجودة يحيل أو يُرجع، ومدير الإدارة يعتمد أو يُرجع
+// أرقام الجودة للفترة: القسم 2 في التقرير الأسبوعي المجمّع (أدوار الإدارة)
+Route::middleware(['auth:sanctum', 'role:HQReportsSpecialist,HQCoordinator,Monitor,DepartmentManager,QualityCoordinator'])
+    ->get('/hq/quality/figures', [QualityReviewController::class, 'figures']);
+Route::middleware(['auth:sanctum', 'role:QualityCoordinator,DepartmentManager'])->prefix('hq/quality')->group(function () {
+    $only = ['type' => 'audit|nonconformity', 'id' => '[0-9]+'];
+    Route::get('/pending', [QualityReviewController::class, 'pending']);
+    Route::get('/{type}/{id}', [QualityReviewController::class, 'show'])->where($only);
+    Route::post('/{type}/{id}/forward', [QualityReviewController::class, 'forward'])->where($only);
+    Route::post('/{type}/{id}/return', [QualityReviewController::class, 'sendBack'])->where($only);
 });
 
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {

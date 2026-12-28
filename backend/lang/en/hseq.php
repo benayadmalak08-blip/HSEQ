@@ -34,4 +34,22 @@ return [
     // Site coordinator review
     'not_in_review'          => 'This item is not awaiting your review.',
     'return_reason_required' => 'A return reason is required.',
-];
+   
+    // Quality
+    'quality_not_returned'    => 'This item has not been returned to you, so it cannot be edited.',
+    'audit_closed'            => 'This audit is closed; a new nonconformity cannot be recorded on it.',
+    'ncr_not_in_execution'    => 'The action cannot be closed before the department manager approves the nonconformity.',
+    'proof_required'          => 'Attach a proof photo to close the action.',
+    'ncr_late_reason'         => 'The nonconformity is past its due date. Enter the reason for the delay.',
+    'quality_attrs' => [
+             'discipline' => 'audit discipline',
+        'auditee' => 'audited party',
+        'preventive_action' => 'preventive action',
+    'type' => 'audit type', 'topic' => 'topic', 'team' => 'audit team',
+        'audit_date' => 'audit date', 'result' => 'result', 'title' => 'title',
+        'description' => 'description', 'corrective_action' => 'corrective action',
+        'department_id' => 'responsible department', 'nc_date' => 'nonconformity date',
+        'due_date' => 'due date', 'what_was_done' => 'what was done',
+        'photo' => 'proof photo', 'late_reason' => 'delay reason', 'reason' => 'return reason',
+    ],
+    ];

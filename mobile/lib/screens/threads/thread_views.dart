@@ -126,6 +126,24 @@ const _holder = {
   'InExecution': 'HQCoordinator',
 };
 
+/// مسار الجودة (التدقيق وحالة عدم المطابقة)
+const _qOrder = [
+  'SiteCoordinator',
+  'QualityReview',
+  'ManagerApproval',
+  'InExecution',
+  'Closed',
+];
+
+const _qHolder = {
+  'SiteCoordinator': 'SiteHSEQCoordinator',
+  'QualityReview': 'QualityCoordinator',
+  'ManagerApproval': 'DepartmentManager',
+  'InExecution': 'SiteHSEQCoordinator',
+};
+
+bool _isQuality(String type) => type == 'audit' || type == 'nonconformity';
+
 enum _Kind { submitted, resubmitted, returned, forwarded, approved, closed, update }
 
 class _Event {
@@ -139,12 +157,22 @@ class _Event {
 List<_Event> _events(List<PathStep> steps, String type) {
   final out = <_Event>[];
   var returnedBefore = false;
-  final isCase = type == 'case';
+  final quality = _isQuality(type);
+  final order = quality ? _qOrder : _order;
+  final holder = quality ? _qHolder : _holder;
+  // أول وصول للمراجِع: SiteReview للبلاغ والتقارير، QualityReview للجودة
+  final firstStage = quality ? 'QualityReview' : 'SiteReview';
+  final submittedKey = switch (type) {
+    'case' => 'path.submitted_case',
+    'audit' => 'path.submitted_audit',
+    'nonconformity' => 'path.submitted_ncr',
+    _ => 'path.submitted_report',
+  };
 
   for (final s in steps) {
-    final from = s.fromStage == null ? -1 : _order.indexOf(s.fromStage!);
-    final to = _order.indexOf(s.toStage);
-    final toRole = _holder[s.toStage];
+    final from = s.fromStage == null ? -1 : order.indexOf(s.fromStage!);
+    final to = order.indexOf(s.toStage);
+    final toRole = holder[s.toStage];
     final roleName = toRole == null ? '' : tr('roles.$toRole');
 
     _Event e;
@@ -158,13 +186,10 @@ List<_Event> _events(List<PathStep> steps, String type) {
     } else if (from >= 0 && to < from) {
       returnedBefore = true;
       e = _Event(_Kind.returned, tr('path.returned').replaceAll('{role}', roleName), s);
-    } else if (s.toStage == 'SiteReview') {
+    } else if (s.toStage == firstStage) {
       e = returnedBefore
           ? _Event(_Kind.resubmitted, tr('path.resubmitted'), s)
-          : _Event(
-              _Kind.submitted,
-              tr(isCase ? 'path.submitted_case' : 'path.submitted_report'),
-              s);
+          : _Event(_Kind.submitted, tr(submittedKey), s);
     } else {
       e = _Event(_Kind.forwarded, tr('path.forwarded').replaceAll('{role}', roleName), s);
     }

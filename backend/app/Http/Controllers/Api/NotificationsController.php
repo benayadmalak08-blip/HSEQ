@@ -91,11 +91,13 @@ class NotificationsController extends Controller
             ->leftJoin('cases as c', fn ($j) => $j->on('c.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'case'))
             ->leftJoin('weekly_reports as w', fn ($j) => $j->on('w.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'weekly_report'))
             ->leftJoin('monthly_reports as m', fn ($j) => $j->on('m.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'monthly_report'))
+            ->leftJoin('audits as au', fn ($j) => $j->on('au.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'audit'))
+            ->leftJoin('nonconformities as nc', fn ($j) => $j->on('nc.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'nonconformity'))
             ->where('n.user_id', $user->id)
             ->select('n.id', 'n.category', 'n.text', 'n.is_read', 'n.created_at', 'n.subject_type', 'n.subject_id')
             ->selectRaw($hasFlag ? 'n.needs_action' : '0 as needs_action')
-            ->selectRaw('COALESCE(c.reference_no, w.reference_no, m.reference_no) as reference_no')
-            ->selectRaw('COALESCE(c.stage, w.stage, m.stage) as stage')
+            ->selectRaw('COALESCE(c.reference_no, w.reference_no, m.reference_no, au.reference_no, nc.reference_no) as reference_no')
+            ->selectRaw('COALESCE(c.stage, w.stage, m.stage, au.stage, nc.stage) as stage')
             ->selectSub($leftSince, 'left_since');
     }
 
@@ -107,7 +109,7 @@ class NotificationsController extends Controller
         }
 
         // يطلب تصرّفًا: تم إذا تصرّف فيه المستلم بعد الإشعار، أو لم يعد العنصر عنده
-        return (bool) $n->left_since || ! StageHolder::holds($role, $n->stage);
+        return (bool) $n->left_since || ! StageHolder::holds($role, $n->stage, $n->subject_type);
     }
 
     private function present(object $n, ?string $role): array

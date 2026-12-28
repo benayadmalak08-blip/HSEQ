@@ -19,15 +19,25 @@ class StageHolder
         'Closed'          => null,
     ];
 
-    /** المراحل التي يكون فيها العنصر عند هذا الدور */
+    /** المراحل التي يكون فيها العنصر عند هذا الدور (البلاغات والتقارير + الجودة) */
     public static function stagesOf(?string $role): array
     {
-        return array_keys(array_filter(self::HOLDER, fn ($r) => $r !== null && $r === $role));
+        return array_values(array_unique(array_merge(
+            array_keys(array_filter(self::HOLDER, fn ($r) => $r !== null && $r === $role)),
+            QualityFlow::stagesOf($role),
+        )));
     }
 
-    /** هل العنصر في هذه المرحلة عند هذا الدور؟ */
-    public static function holds(?string $role, ?string $stage): bool
+    /** هل العنصر في هذه المرحلة عند هذا الدور؟ (التدقيق وحالة عدم المطابقة لهما مسار الجودة) */
+    public static function holds(?string $role, ?string $stage, ?string $type = null): bool
     {
-        return $stage !== null && $role !== null && (self::HOLDER[$stage] ?? null) === $role;
+        if ($stage === null || $role === null) {
+            return false;
+        }
+        if (isset(QualityFlow::TABLES[$type ?? ''])) {
+            return QualityFlow::holder($stage) === $role;
+        }
+
+        return (self::HOLDER[$stage] ?? null) === $role;
     }
 }

@@ -19,6 +19,8 @@ import '../../core/review.dart';
 import '../actions/actions_screen.dart';
 import '../cases/case_detail_screen.dart';
 import '../review/pending_list.dart';
+import '../../core/quality.dart';
+import '../quality/quality_screen.dart';
 
 // ألوان ثابتة لكل نوع ولكل حالة (لا تتغيّر مع الترتيب)
 const _blue = Color(0xFF4F7BFF);
@@ -186,6 +188,7 @@ class _HomeTabState extends State<HomeTab> {
       // المنسق: بانتظار مراجعتي + المُرجَع من الإدارة + الإجراءات المتأخرة
       ReviewInbox.instance.refresh();
       LateActions.instance.refresh();
+      QualityStore.instance.refresh();
     }
   }
 
@@ -213,6 +216,7 @@ class _HomeTabState extends State<HomeTab> {
             : () => Future.wait([
                   ReviewInbox.instance.refresh(),
                   LateActions.instance.refresh(),
+                  QualityStore.instance.refresh(),
                 ]),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1403,7 +1407,7 @@ class _CoordinatorQuick extends StatelessWidget {
         );
 
     return ListenableBuilder(
-      listenable: Listenable.merge([inbox, late]),
+      listenable: Listenable.merge([inbox, late, QualityStore.instance]),
       builder: (context, _) {
         final site = inbox.fromSite;
         final hq = inbox.fromHq;
@@ -1416,7 +1420,19 @@ class _CoordinatorQuick extends StatelessWidget {
             openPending,
           ),
           (Icons.description_outlined, tr('nav.reports'), () => onOpen(3)),
-          (Icons.verified_outlined, tr('home.audits'), () => showSoon(context)),
+          // وحدة الجودة (UC-32): الرقم = المُرجَع + بانتظار إقفال الإجراء
+          (
+            Icons.verified_outlined,
+            QualityStore.instance.counts.needsMe > 0
+                ? '${tr('home.audits')} (${QualityStore.instance.counts.needsMe})'
+                : tr('home.audits'),
+            () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const QualityScreen()),
+              );
+              QualityStore.instance.refresh();
+            },
+          ),
           // بلاغات الحقل (الإشعارات من الجرس فوق، حتى لا تتكرر)
           (Icons.list_alt_rounded, tr('site.cases_title'), () => onOpen(1)),
         ];

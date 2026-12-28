@@ -97,6 +97,71 @@ class CaseNotifier
         }
     }
 
+    // ---------- مسار الجودة (UC-19، UC-31، UC-20، UC-56، UC-57) ----------
+
+    private const QUALITY_NAME = ['audit' => 'تدقيق', 'nonconformity' => 'حالة عدم مطابقة'];
+
+    // منسق HSEQ – الحقل سجّل تدقيقًا أو حالة، أو صحّح المُرجَع ← منسق الجودة
+    public function qualitySubmitted(string $type, int $id, string $ref, string $site, bool $resubmitted = false): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'QualityCoordinator'));
+        $name = self::QUALITY_NAME[$type];
+        $text = $resubmitted
+            ? "صُحّح {$name} المُرجَع {$ref} من الحقل {$site} وأُعيد إرساله لمراجعة منسق الجودة."
+            : "{$name} جديد {$ref} من الحقل {$site} بانتظار مراجعة منسق الجودة.";
+
+        foreach ($users as $u) {
+            $this->send($u, $type, $id, 'New', $resubmitted ? 'عنصر مصحَّح' : 'وارد جودة جديد', $text, true);
+        }
+    }
+
+    // منسق الجودة أحال ← مدير الإدارة
+    public function qualityForwarded(string $type, int $id, string $ref): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'DepartmentManager'));
+        $name = self::QUALITY_NAME[$type];
+
+        foreach ($users as $u) {
+            $this->send($u, $type, $id, 'New', 'بانتظار الاعتماد', "{$name} {$ref} بانتظار اعتماد مدير الإدارة.", true);
+        }
+    }
+
+    // مدير الإدارة اعتمد ← منسق HSEQ – الحقل (الحالة تنتظر إقفال إجرائها، والتدقيق للاطلاع)
+    public function qualityApproved(string $type, int $id, string $ref, string $site): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site));
+        [$title, $text, $act] = $type === 'audit'
+            ? ['تدقيق معتمد', "اعتُمد التدقيق {$ref} وأُغلق.", false]
+            : ['حالة معتمدة', "اعتُمدت حالة عدم المطابقة {$ref}، وهي بانتظار إقفال إجرائها بصورة إثبات.", true];
+
+        foreach ($users as $u) {
+            $this->send($u, $type, $id, 'New', $title, $text, $act);
+        }
+    }
+
+    // UC-57: إرجاع ← منسق HSEQ – الحقل (إشعار للهاتف، مسار 3أ) أو منسق الجودة
+    public function qualityReturned(string $type, int $id, string $ref, string $site, string $toStage, string $reason): void
+    {
+        $users = $toStage === 'SiteCoordinator'
+            ? $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site))
+            : $this->users(fn ($q) => $q->where('role', 'QualityCoordinator'));
+        $name = self::QUALITY_NAME[$type];
+
+        foreach ($users as $u) {
+            $this->send($u, $type, $id, 'Returned', 'عنصر مُرجَع', "أُرجع {$name} {$ref} إليك للتصحيح. السبب: {$reason}", true);
+        }
+    }
+
+    // رسالة من الإدارة في محادثة حالة عدم المطابقة ← منسق HSEQ – الحقل
+    public function newSiteMessage(string $type, int $id, string $ref, string $site): void
+    {
+        $users = $this->users(fn ($q) => $q->where('role', 'SiteHSEQCoordinator')->where('site_code', $site));
+
+        foreach ($users as $u) {
+            $this->send($u, $type, $id, 'New', 'رسالة جديدة', "رسالة جديدة في محادثة {$ref}.");
+        }
+    }
+
     private function users(callable $filter): Collection
     {
         $q = DB::table('users')->select('id', 'fcm_token');

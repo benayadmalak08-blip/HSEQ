@@ -11,6 +11,8 @@ import '../../l10n/strings.dart';
 import '../cases/case_detail_screen.dart';
 import '../reports/monthly_report_screen.dart';
 import '../reports/weekly_report_screen.dart';
+import '../quality/audit_detail_screen.dart';
+import '../quality/ncr_detail_screen.dart';
 
 /// الإشعارات (UC-28، FR-82): مصنفة عاجل/مُرجَع/جديد، والضغط يفتح العنصر
 class NotificationsScreen extends StatefulWidget {
@@ -61,6 +63,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           page = WeeklyReportScreen(report: await WeeklyReports.get(id));
         case 'monthly_report':
           page = MonthlyReportScreen(report: await MonthlyReports.get(id));
+        case 'audit':
+          page = AuditDetailScreen(id: id, referenceNo: n.referenceNo ?? '—');
+        case 'nonconformity':
+          page = NcrDetailScreen(id: id, referenceNo: n.referenceNo ?? '—');
       }
       if (page == null || !mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
