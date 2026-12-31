@@ -1,11 +1,13 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../l10n/strings.dart';
 import 'forgot_password_screen.dart';
+import 'support_screen.dart';
 
 // ألوان الهوية (ذهبي هادئ أقل تشبّعًا)
 const _bg = Color(0xFF0B0B0D);
@@ -32,6 +34,7 @@ class _LoginScreenState extends State<LoginScreen>
   bool _busy = false;
   bool _showPassword = false;
   String? _error;
+  bool _inactive = false; // الحساب معطّل ← زر «طلب إعادة التفعيل»
 
   // حركة الدخول: الخلفية والشعار يظهروا، ثم البطاقة تطلع من تحت
   late final AnimationController _enter = AnimationController(
@@ -69,6 +72,7 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() {
       _busy = true;
       _error = null;
+      _inactive = false;
     });
     try {
       await Auth.instance.login(_empNo.text, _password.text);
@@ -79,6 +83,9 @@ class _LoginScreenState extends State<LoginScreen>
       _error = Api.isNetworkError(e)
           ? tr('login.error_generic')
           : (Api.serverMessage(e) ?? tr('login.error_generic'));
+      // الخادم يرجّع code بعد كلمة مرور صحيحة لحساب معطّل
+      final data = e is DioException ? e.response?.data : null;
+      _inactive = data is Map && data['code'] == 'account_inactive';
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -88,6 +95,18 @@ class _LoginScreenState extends State<LoginScreen>
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ForgotPasswordScreen(employeeNo: _empNo.text.trim()),
+      ),
+    );
+  }
+
+  // «هل تواجه مشكلة؟»: طلب مساعدة لمدير النظام
+  void _trouble({String? category}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SupportScreen(
+          employeeNo: _empNo.text.trim(),
+          category: category,
+        ),
       ),
     );
   }
@@ -348,21 +367,35 @@ class _LoginScreenState extends State<LoginScreen>
             validator: _required,
           ),
 
-          // نسيت كلمة المرور؟
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(
-              onPressed: _busy ? null : _forgot,
-              style: TextButton.styleFrom(
-                foregroundColor: _bronzeHi,
-                padding:
-                const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          // نسيت كلمة المرور؟ · هل تواجه مشكلة؟
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: _busy ? null : () => _trouble(),
+                style: TextButton.styleFrom(
+                  foregroundColor: _bronzeHi,
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                ),
+                child: Text(
+                  tr('login.trouble'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-              child: Text(
-                tr('login.forgot'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              TextButton(
+                onPressed: _busy ? null : _forgot,
+                style: TextButton.styleFrom(
+                  foregroundColor: _bronzeHi,
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                ),
+                child: Text(
+                  tr('login.forgot'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
+            ],
           ),
 
           // رسالة الخادم
@@ -374,10 +407,31 @@ class _LoginScreenState extends State<LoginScreen>
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0x66D9353D)),
               ),
-              child: Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: _red, fontSize: 13),
+              child: Column(
+                children: [
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: _red, fontSize: 13),
+                  ),
+                  if (_inactive) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: () => _trouble(category: 'inactive'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFF1D9A8),
+                        side: const BorderSide(color: _bronze),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: Text(
+                        tr('login.reactivate'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: 14),

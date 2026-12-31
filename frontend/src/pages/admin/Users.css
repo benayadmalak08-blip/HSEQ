@@ -127,3 +127,7 @@
 @keyframes us-fade { from { opacity: 0; } }
 @keyframes us-pop { from { opacity: 0; transform: scale(.96); } }
 @keyframes us-shimmer { to { background-position: -200% 0; } }
+
+/* نافذة تعديل البريد */
+.us-grid.us-one { grid-template-columns: 1fr; }
+.us-note { margin: 0 0 6px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }

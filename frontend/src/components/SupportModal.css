@@ -1,0 +1,51 @@
+/* «هل تواجه مشكلة؟» — نفس شكل نافذة «نسيت كلمة المرور» ويتبع اتجاه اللغة */
+.sp-overlay {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  background: rgba(6, 7, 9, .6); backdrop-filter: blur(6px); animation: sp-fade .18s ease;
+}
+.sp-card {
+  width: min(92vw, 440px); text-align: start;
+  background: linear-gradient(180deg, rgba(23, 25, 30, .96), rgba(16, 17, 21, .96));
+  border: 1px solid rgba(207, 157, 78, .28); border-radius: 16px; padding: 26px 24px 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .04);
+  animation: sp-pop .2s cubic-bezier(.2, .8, .2, 1);
+}
+.sp-title { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #e9e4d8; text-align: center; }
+.sp-msg { margin: 0 0 16px; font-size: 13.5px; line-height: 1.7; color: #a7a197; text-align: center; }
+.sp-lbl { display: block; margin: 12px 0 6px; font-size: 12.5px; font-weight: 700; color: #a7a197; }
+.sp-input {
+  width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 10px; padding: 10px 14px;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .14);
+  color: #e9e4d8; font-size: 14.5px; font-family: inherit; outline: none; transition: .15s;
+}
+.sp-input:focus { border-color: rgba(207, 157, 78, .6); background: rgba(255, 255, 255, .06); }
+.sp-text { resize: vertical; line-height: 1.7; }
+.sp-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp-cats button {
+  padding: 9px 10px; border-radius: 10px; font-size: 13px; font-family: inherit; cursor: pointer; line-height: 1.5;
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .14); color: #cdc7bb; transition: .15s;
+}
+.sp-cats button:hover { border-color: rgba(207, 157, 78, .5); }
+.sp-cats button.on { border-color: #cf9d4e; background: rgba(207, 157, 78, .14); color: #f1d9a8; font-weight: 700; }
+.sp-hint { margin: 12px 0 0; font-size: 12px; color: #8f897e; text-align: center; }
+.sp-error { margin: 10px 0 0; font-size: 13px; color: #e0565d; text-align: center; }
+.sp-actions { display: flex; gap: 10px; margin-top: 18px; }
+.sp-btn {
+  flex: 1; padding: 11px 0; border-radius: 10px; font-size: 14px; font-weight: 600; font-family: inherit;
+  cursor: pointer; border: 1px solid transparent; transition: .15s;
+}
+.sp-cancel { background: transparent; color: #cdc7bb; border-color: rgba(255, 255, 255, .14); }
+.sp-cancel:hover { background: rgba(255, 255, 255, .05); }
+.sp-confirm { background: linear-gradient(135deg, #e7b65a, #b8862f); color: #231702; }
+.sp-confirm:hover { filter: brightness(1.05); }
+.sp-confirm:disabled { opacity: .6; cursor: default; }
+.sp-check {
+  width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 26px; color: #231702; background: linear-gradient(135deg, #e7b65a, #b8862f);
+}
+.sp-ref {
+  margin: 0 auto; width: fit-content; padding: 6px 16px; border-radius: 10px; font-size: 18px; font-weight: 800;
+  letter-spacing: .5px; color: #f1d9a8; background: rgba(207, 157, 78, .12); border: 1px dashed rgba(207, 157, 78, .5);
+}
+@keyframes sp-fade { from { opacity: 0; } }
+@keyframes sp-pop { from { opacity: 0; transform: scale(.96); } }

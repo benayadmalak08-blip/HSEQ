@@ -17,6 +17,11 @@ use App\Http\Controllers\Api\Admin\ListUsersController;
 use App\Http\Controllers\Api\Admin\CreateUserController;
 use App\Http\Controllers\Api\Admin\UpdateUserRoleController;
 use App\Http\Controllers\Api\Admin\ToggleUserActiveController;
+use App\Http\Controllers\Api\Admin\UpdateUserEmailController;
+use App\Http\Controllers\Api\Admin\ArchiveStatusController;
+use App\Http\Controllers\Api\Admin\SupportRequestsController;
+use App\Http\Controllers\Api\SupportRequestController;
+use App\Http\Controllers\Api\MyEmailController;
 use App\Http\Controllers\Api\Admin\ListAuditLogsController;
 use App\Http\Controllers\Api\Admin\SiteController;
 use App\Http\Controllers\Api\Admin\DepartmentController;
@@ -63,11 +68,16 @@ Route::post('/login', [AuthController::class, 'login']);
 // نسيت كلمة المرور: رمز للبريد ثم كلمة جديدة (محدودة المحاولات)
 Route::post('/forgot-password', [ForgotPasswordController::class, 'sendCode'])->middleware('throttle:5,1');
 Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->middleware('throttle:10,1');
+// «هل تواجه مشكلة؟»: طلب مساعدة لمدير النظام من صفحة الدخول (3 طلبات في الساعة)
+Route::post('/support-requests', [SupportRequestController::class, 'store'])->middleware('throttle:3,60');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/change-password', [AuthController::class, 'changePassword']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+      // تغيير البريد من الإعدادات: رمز للبريد الجديد ثم التأكيد
+    Route::post('/me/email/request', [MyEmailController::class, 'request'])->middleware('throttle:5,10');
+    Route::post('/me/email/confirm', [MyEmailController::class, 'confirm'])->middleware('throttle:10,10');
     // تسجيل الهاتف لإشعارات Firebase
     Route::post('/device-token', DeviceTokenController::class);
 
@@ -129,10 +139,10 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist'])->prefix('month
 // مراجعة منسق HSEQ – الحقل: الإرسال للإدارة (UC-09) والإرجاع للأخصائي (UC-12)
 Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator'])->prefix('review')->group(function () {
     $only = ['type' => 'case|weekly_report|monthly_report', 'id' => '[0-9]+'];
-    Route::get('/pending', [ReviewController::class, 'pending']);
+    Route::get('/pending', [ReviewController::class, 'pending']);                                     // بانتظار مراجعتي
     Route::get('/cases', SiteCasesController::class);                                                // كل بلاغات الحقل (FR-26)
     Route::get('/weekly-reports', [WeeklyReportController::class, 'index']);                          // تقارير الحقل الأسبوعية
-    Route::get('/monthly-reports', [MonthlyReportController::class, 'index']);                        // تقارير الحقل الشهرية                                  // بانتظار مراجعتي
+    Route::get('/monthly-reports', [MonthlyReportController::class, 'index']);                        // تقارير الحقل الشهرية
     Route::get('/cases/{id}', ShowSiteCaseController::class)->whereNumber('id');
     Route::get('/weekly-reports/{id}', [WeeklyReportController::class, 'show'])->whereNumber('id');   // تقرير أسبوعي للاطلاع
     Route::get('/monthly-reports/{id}', [MonthlyReportController::class, 'show'])->whereNumber('id'); // تقرير شهري للاطلاع
@@ -183,9 +193,9 @@ Route::middleware(['auth:sanctum', 'role:HQReportsSpecialist,HQCoordinator,Monit
     Route::get('/figures/export', [MonthlyFiguresController::class, 'export']); // FR-68: تصدير Excel
     Route::get('/figures/series', [MonthlyFiguresController::class, 'series']); // رسم بند عبر الأشهر
     Route::get('/map', MapController::class);                                // FR-91: خريطة البلاغات
-    Route::get('/stats', StatsController::class);     
+    Route::get('/stats', StatsController::class);                            // FR-92: الإحصائيات
     Route::get('/archive/cases', [HqArchiveController::class, 'cases']);      // FR-100/101: أرشيف البلاغات (كل الحقول)
-Route::get('/archive/reports', [HqArchiveController::class, 'reports']);  // أرشيف التقارير                       // FR-92: الإحصائيات
+    Route::get('/archive/reports', [HqArchiveController::class, 'reports']);  // أرشيف التقارير
 
 
     // التقرير الأسبوعي المجمّع (UC-50، UC-38، UC-63)
@@ -264,6 +274,10 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::post('/users', CreateUserController::class);
     Route::patch('/users/{user}', UpdateUserRoleController::class);
     Route::post('/users/{user}/toggle-active', ToggleUserActiveController::class);
+    Route::patch('/users/{user}/email', UpdateUserEmailController::class);   // تعديل البريد الإلكتروني
+    Route::get('/archiving', ArchiveStatusController::class);                  // UC-60: متابعة الأرشفة السنوية
+    Route::get('/support-requests', [SupportRequestsController::class, 'index']);          // طلبات المساعدة
+    Route::patch('/support-requests/{id}', [SupportRequestsController::class, 'update'])->whereNumber('id');
     Route::get('/audit-logs', ListAuditLogsController::class);
     Route::get('/stats', AdminStatsController::class);   // أرقام لوحة التحكم
     // الحقول

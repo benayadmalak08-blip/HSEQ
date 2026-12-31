@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../../core/auth.dart';
 import '../../core/appearance.dart';
@@ -6,9 +5,10 @@ import '../../core/ui.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/app_widgets.dart';
 import '../change_password_screen.dart';
+import '../change_email_screen.dart';
 import 'appearance_sheet.dart';
 
-/// الإعدادات: التفضيلات (اللغة، المظهر) والأمان (كلمة المرور).
+/// الإعدادات: التفضيلات (اللغة، المظهر) والأمان (كلمة المرور، البريد).
 /// أي إعداد جديد يُضاف هنا حتى تبقى صفحة «المزيد» قصيرة.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -17,9 +17,10 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
 
-    // يُعاد البناء عند تغيّر اللغة أو المظهر حتى تتحدّث القيم فورًا
+    // يُعاد البناء عند تغيّر اللغة أو المظهر أو البريد حتى تتحدّث القيم فورًا
     return ListenableBuilder(
-      listenable: Listenable.merge([AppLang.instance, AppAppearance.instance]),
+      listenable: Listenable.merge(
+          [AppLang.instance, AppAppearance.instance, Auth.instance]),
       builder: (context, _) {
         final lang = AppLang.instance;
 
@@ -105,6 +106,17 @@ class SettingsScreen extends StatelessWidget {
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => const ChangePasswordScreen(),
+                              ),
+                            ),
+                          ),
+                          // الموظف يغيّر بريده بنفسه برمز يوصل للبريد الجديد
+                          SettingsRow(
+                            icon: Icons.alternate_email_rounded,
+                            title: tr('more.change_email'),
+                            trailing: chevron(),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ChangeEmailScreen(),
                               ),
                             ),
                           ),
@@ -348,7 +360,7 @@ class _MyData extends StatelessWidget {
             ),
           ],
         ),
-        // مسار 2أ: لا تعديل من هنا
+        // الاسم والرقم والدور للاطلاع فقط، والبريد يتغيّر من «تغيير البريد»
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 6, top: 8),
           child: Row(

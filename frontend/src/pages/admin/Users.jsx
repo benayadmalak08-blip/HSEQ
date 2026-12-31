@@ -37,6 +37,7 @@ const I = {
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></>,
   power: <><path d="M12 3v8" /><path d="M6.3 7.5a8 8 0 1 0 11.4 0" /></>,
+  mail: <><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="M4 7l8 6 8-6" /></>,
   x: <path d="M6 6l12 12M18 6L6 18" />,
 }
 const Ic = ({ n }) => (
@@ -57,6 +58,7 @@ export default function Users() {
 
   const [form, setForm] = useState(null)      // نافذة الإضافة أو تعديل الدور
   const [confirm, setConfirm] = useState(null) // تأكيد التفعيل أو التعطيل
+  const [mailEdit, setMailEdit] = useState(null) // نافذة تعديل البريد: { user, email }
   const [busy, setBusy] = useState(false)
 
   // التحميل: البيانات تظهر أول ما توصل من السيرفر
@@ -140,9 +142,28 @@ export default function Users() {
     const { user: u, reason } = confirm
     setBusy(true)
     try {
-      await api.post(`/admin/users/${u.id}/toggle-active`, { is_active: !u.is_active, reason })
-      say(u.is_active ? t('users.disabled') : t('users.enabled'))
+      const r = await api.post(`/admin/users/${u.id}/toggle-active`, { is_active: !u.is_active, reason })
+      // صاحب الحساب ينبلّغ بالبريد؛ لو تعذّر الإرسال نقولو لمدير النظام
+      const done = u.is_active ? t('users.disabled') : t('users.enabled')
+      if (r.data.mail_sent) say(`${done} ${t('users.status_mailed')}`)
+      else say(`${done} ${t('users.status_nomail')}`, true)
       setConfirm(null)
+      load()
+    } catch (err) {
+      say(errMsg(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // تعديل البريد الإلكتروني: يتحفظ، ويوصل بريد للجديد وتنبيه للقديم
+  const saveMail = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const r = await api.patch(`/admin/users/${mailEdit.user.id}/email`, { email: mailEdit.email.trim() })
+      say(r.data.mail_sent ? t('users.mail_saved') : t('users.mail_saved_nomail'), !r.data.mail_sent)
+      setMailEdit(null)
       load()
     } catch (err) {
       say(errMsg(err), true)
@@ -235,6 +256,9 @@ export default function Users() {
                   </td>
                   <td>
                     <div className="us-acts" title={lock || ''}>
+                      {/* البريد يتعدّل لأي حساب، حتى المقفول دوره */}
+                      <button className="us-ic" onClick={() => setMailEdit({ user: u, email: u.email || '' })}
+                        aria-label={t('users.edit_email')} title={t('users.edit_email')}><Ic n="mail" /></button>
                       <button className="us-ic" disabled={!!lock} onClick={() => openRole(u)}
                         aria-label={t('users.edit_role')} title={t('users.edit_role')}><Ic n="edit" /></button>
                       <button className={`us-ic ${u.is_active ? 'danger' : 'ok'}`} disabled={!!lock}
@@ -311,7 +335,7 @@ export default function Users() {
           open
           danger={confirm.user.is_active}
           title={confirm.user.is_active ? t('users.disable') : t('users.enable')}
-          message={`${confirm.user.name} (${confirm.user.employee_no})`}
+          message={`${confirm.user.name} (${confirm.user.employee_no}) — ${t('users.status_note')}`}
           confirmText={busy ? '…' : t('common.confirm')}
           cancelText={t('common.cancel')}
           onConfirm={runConfirm}
@@ -344,6 +368,35 @@ export default function Users() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* نافذة تعديل البريد الإلكتروني */}
+      {mailEdit && (
+        <div className="us-overlay" onClick={() => !busy && setMailEdit(null)}>
+          <form className="us-modal" onClick={(e) => e.stopPropagation()} onSubmit={saveMail}>
+            <div className="us-mh">
+              <h3>{t('users.edit_email')} — {mailEdit.user.name}</h3>
+              <button type="button" className="us-ic" onClick={() => setMailEdit(null)} aria-label={t('common.close')}><Ic n="x" /></button>
+            </div>
+            <div className="us-grid us-one">
+              <label>{t('users.current_email')}
+                <input disabled dir="ltr" className="lat" value={mailEdit.user.email || '—'} />
+              </label>
+              <label>{t('users.new_email')}
+                <input required autoFocus type="email" dir="ltr" className="lat" value={mailEdit.email}
+                  onChange={(e) => setMailEdit((m) => ({ ...m, email: e.target.value }))} />
+              </label>
+            </div>
+            <p className="us-note">{t('users.email_note')}</p>
+            <div className="us-mf">
+              <button type="button" className="us-btn" onClick={() => setMailEdit(null)}>{t('common.cancel')}</button>
+              <button className="us-btn solid"
+                disabled={busy || !mailEdit.email.trim() || mailEdit.email.trim().toLowerCase() === (mailEdit.user.email || '').toLowerCase()}>
+                {busy ? '…' : t('common.save')}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

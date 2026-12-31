@@ -195,7 +195,13 @@ class CaseNotifier
             $this->send($u, $type, $id, 'New', 'تقرير معتمد', "اعتُمد {$name} {$ref}.");
         }
     }
-
+    // طلب مساعدة من صفحة الدخول ← كل مديري النظام المفعّلين
+    public function supportRequest(int $id, string $ref, string $employeeNo): void
+    {
+        foreach ($this->users(fn ($q) => $q->where('role', 'SystemAdmin')) as $u) {
+            $this->send($u, 'support_request', $id, 'New', 'طلب مساعدة', "طلب مساعدة جديد {$ref} من الرقم الوظيفي {$employeeNo}.");
+        }
+    }
     // القسم 12: منسق الجودة يكتب أنشطة الجودة في التقرير المجمّع (عند الإنشاء، والتذكير من الأخصائي)
     public function qualityNeeded(int $id, string $ref, bool $reminder = false): void
     {

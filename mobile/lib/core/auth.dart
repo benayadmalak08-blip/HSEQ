@@ -124,7 +124,20 @@ class Auth extends ChangeNotifier {
     await _storage.write(key: _mustChangeKey, value: '0');
     notifyListeners();
   }
-
+  /// بعد تغيير البريد من الإعدادات: نحدّث البريد المعروض بدون إعادة دخول
+  void setEmail(String email) {
+    final u = user;
+    if (u == null) return;
+    user = AppUser(
+      id: u.id,
+      employeeNo: u.employeeNo,
+      name: u.name,
+      role: u.role,
+      siteCode: u.siteCode,
+      email: email,
+    );
+    notifyListeners();
+  }
   /// FR-10
   Future<void> logout() async {
     try {

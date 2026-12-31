@@ -18,7 +18,10 @@
     "submitting": "Signing in…",
     "required": "This field is required",
     "invalid": "Incorrect employee number or password",
-    "error_generic": "Could not reach the server, please try again"
+    "error_generic": "Could not reach the server, please try again",
+    "forgot": "Forgot password?",
+    "trouble": "Having trouble?",
+    "reactivate": "Request reactivation"
   },
   "change": {
     "title": "Change password",
@@ -60,7 +63,9 @@
     "archive": "Archive",
     "cweekly": "Consolidated weekly",
     "cmonthly": "Consolidated monthly",
-    "import": "Import"
+    "import": "Import",
+    "archiving": "Yearly archiving",
+    "support": "Help requests"
   },
   "dash": {
     "hello": "Hello",
@@ -155,7 +160,16 @@
       "not_needed": "Account no longer needed",
       "security": "Security reason",
       "other": "Other reason"
-    }
+    },
+    "edit_email": "Edit email",
+    "current_email": "Current email",
+    "new_email": "New email",
+    "email_note": "A message will go to the new email, and an alert to the old one. The employee number and password do not change.",
+    "mail_saved": "Email updated, and the account owner was notified.",
+    "mail_saved_nomail": "Email updated, but the message could not be sent.",
+    "status_note": "The account owner will receive an email about it.",
+    "status_mailed": "The owner was notified by email.",
+    "status_nomail": "But the email to the owner could not be sent."
   },
   "lists": {
     "title": "Reference Lists",
@@ -719,7 +733,7 @@
     "place": "Field / HQ",
     "hq": "Head Office",
     "email": "Email",
-    "profile_hint": "Read-only. Contact the system administrator to change them.",
+    "profile_hint": "Name, employee number and role are read-only. To change them, contact the system administrator.",
     "changed": "Password changed.",
     "lang": "Interface language",
     "lang_hint": "Applies to this device only",
@@ -732,7 +746,22 @@
     "pw_rules": "At least 8 characters, mixing English letters and numbers",
     "err_len": "The new password must be at least 8 characters",
     "err_mix": "The new password must mix English letters and numbers",
-    "err_match": "The new passwords do not match"
+    "err_match": "The new passwords do not match",
+    "email_row_hint": "Change it yourself; a confirmation code is sent to the new email",
+    "email_btn": "Change email",
+    "email_title": "Change email",
+    "email_sub": "Enter your new email and current password",
+    "email_current": "Current email",
+    "email_new": "New email",
+    "email_hint": "We'll send a 6-digit code to the new email to verify it. A notice goes to your current email after the change.",
+    "email_send": "Send code",
+    "email_code": "Confirmation code",
+    "email_code_hint": "The code is valid for 15 minutes. If it doesn't arrive, check your spam folder.",
+    "email_confirm": "Confirm",
+    "email_back": "Back",
+    "email_resend": "Resend code",
+    "email_done": "Your email was changed.",
+    "email_too_many": "Too many attempts. Wait 10 minutes and try again."
   },
   "export_lang": {
     "title": "File language",
@@ -860,5 +889,76 @@
     "add_pdf": "Add to archive",
     "adding": "Adding…",
     "pdf_done": "The report was added to the archive."
+  },
+  "archiving": {
+    "title": "Yearly archiving",
+    "sub": "Cases and reports closed in the previous year move to the archive automatically on 1 January",
+    "loading": "Loading…",
+    "error": "Could not load the archiving data.",
+    "next": "Next archiving",
+    "today": "Today",
+    "in_days": "In {{n}} day(s)",
+    "waiting": "Waiting (closed until the end of {{y}})",
+    "last": "Last archiving",
+    "moved_on": "closed item(s) until {{y}}, on",
+    "never": "No archiving has run yet.",
+    "auto": "Automatic",
+    "manual": "Manual",
+    "how_title": "How does archiving work?",
+    "how_1": "On 1 January at 00:10 the system moves every case and weekly or monthly report closed in the previous year to the archive.",
+    "how_2": "No open item is archived; it stays in place until it is closed.",
+    "how_3": "Archived items stay read-only in the Archive page, with their chats and path.",
+    "history": "Archiving history",
+    "col_date": "Date",
+    "col_year": "Closing year",
+    "col_total": "Total",
+    "col_how": "Type",
+    "t": {
+      "cases": "Cases",
+      "weekly_reports": "Weekly reports",
+      "monthly_reports": "Monthly reports"
+    }
+  },
+  "support": {
+    "title": "Having trouble?",
+    "sub": "Enter your employee number and the problem type, and your request will reach the system administrator.",
+    "cat": "Problem type",
+    "cats": {
+      "inactive": "My account is deactivated",
+      "email": "My email changed or the code doesn't arrive",
+      "login": "I can't sign in",
+      "other": "Other"
+    },
+    "message": "Describe the problem briefly",
+    "message_ph": "e.g. I tried to sign in and got a message that the account is deactivated.",
+    "no_password": "Don't write your password here; no one will ask you for it.",
+    "send": "Send request",
+    "fill": "Enter your employee number, choose the problem type, and describe it in at least one line.",
+    "too_many": "Too many requests. Try again in an hour.",
+    "failed": "Could not send the request. Try again.",
+    "done_title": "Request received",
+    "done_msg": "The system administrator will contact you at your registered email.",
+    "keep_ref": "Keep the request number to follow up.",
+    "ok": "OK",
+    "st": {
+      "New": "New",
+      "InProgress": "In progress",
+      "Closed": "Closed"
+    },
+    "admin": {
+      "title": "Help requests",
+      "sub": "Requests sent from “Having trouble?” on the sign-in page",
+      "none": "No requests here.",
+      "unknown": "Employee number not registered",
+      "your_reply": "Reply",
+      "reply_ph": "Write the reply; it goes to the account's registered email…",
+      "no_email": "No account has this number, so you can't reply. You can only change the status.",
+      "send_reply": "Send reply",
+      "handle": "Handle",
+      "to_users": "Accounts",
+      "replied": "The reply was sent to the account's email.",
+      "reply_nomail": "Reply saved, but the email could not be sent.",
+      "saved": "Status saved."
+    }
   }
 }

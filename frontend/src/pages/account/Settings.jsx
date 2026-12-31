@@ -6,9 +6,11 @@ import '../hq/Overview.css'
 import './Account.css'
 import './Password.css'
 import PasswordModal from './PasswordModal'
+import EmailModal from './EmailModal'
 
 // الإعدادات: بطاقة المستخدم (للقراءة فقط) + لغة الواجهة
 // تغيير كلمة المرور: إجباري في أول دخول، وبعدها من هنا بعد إدخال الحالية (نافذة)
+// تغيير البريد: الموظف بنفسه، برمز يوصل للبريد الجديد (نافذة)
 
 const ICONS = {
   id: <><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><circle cx="9" cy="11" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h2.5" /></>,
@@ -27,6 +29,7 @@ export default function Settings() {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const [pwOpen, setPwOpen] = useState(false)
+  const [mailOpen, setMailOpen] = useState(false)
   const isAr = (i18n.language || 'ar').startsWith('ar')
   const place = user?.site_code || t('settings.hq')
   const role = user?.role ? t(`roles.${user.role}`) : '—'
@@ -92,9 +95,22 @@ export default function Settings() {
         <button className="ca-btn" onClick={() => setPwOpen(true)}>{t('settings.pw_btn')}</button>
       </section>
 
+      {/* الأمان: البريد الإلكتروني (الموظف يغيّره بنفسه برمز يوصل للبريد الجديد) */}
+      <section className="card se-row">
+        <div className="se-row-main">
+          <span className="se-sec-ic"><Ic name="mail" /></span>
+          <div>
+            <b>{t('settings.email')}</b>
+            <small>{t('settings.email_row_hint')}</small>
+          </div>
+        </div>
+        <button className="ca-btn" onClick={() => setMailOpen(true)}>{t('settings.email_btn')}</button>
+      </section>
+
       <p className="se-hint">{t('settings.profile_hint')}</p>
 
       {pwOpen && <PasswordModal onClose={() => setPwOpen(false)} />}
+      {mailOpen && <EmailModal onClose={() => setMailOpen(false)} />}
     </div>
   )
 }

@@ -1,0 +1,36 @@
+/* شاشة الأرشفة السنوية (UC-60) */
+.ar-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ar-card {
+  position: relative; display: grid; align-content: start; gap: 6px; padding: 18px 20px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+}
+.ar-card::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 3px; background: var(--grad);
+}
+.ar-card.none::before { background: var(--line); }
+.ar-k { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.ar-big { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+.ar-card small { font-size: 12.5px; color: var(--muted); }
+.ar-parts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.ar-parts li { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--silver); }
+.ar-parts b { color: var(--ink); }
+.ar-tag {
+  width: fit-content; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  color: var(--muted); border: 1px solid var(--line);
+}
+.ar-tag.auto { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+.ar-none { margin: 4px 0 0; color: var(--silver); font-size: 13.5px; line-height: 1.7; }
+
+.ar-info {
+  padding: 14px 18px; margin-bottom: 20px; border-radius: 12px; font-size: 13px; line-height: 1.8; color: var(--silver);
+  background: color-mix(in srgb, var(--bronze) 7%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bronze) 28%, transparent);
+}
+.ar-info b { color: var(--ink); }
+.ar-info ul { margin: 4px 0 0; padding-inline-start: 18px; }
+
+.ar-h2 { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0 0 10px; }
+.ar-table { min-width: 720px; }
+.ar-muted { color: var(--muted); }
+.ar-error { color: var(--red); }
+
+@media (max-width: 900px) { .ar-cards { grid-template-columns: 1fr; } }

@@ -5,6 +5,7 @@ import { login } from '../services/auth'
 import { useAuth } from '../context/AuthContext'
 import LanguageToggle from '../components/LanguageToggle'
 import ForgotPasswordModal from '../components/ForgotPasswordModal'
+import SupportModal from '../components/SupportModal'
 import logoDark from '../assets/logo_t.png'
 import logoStruct from '../assets/logo_struct.png'
 import logoSwoosh from '../assets/logo_swoosh.png'
@@ -104,6 +105,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [serverError, setServerError] = useState('')
   const [forgotOpen, setForgotOpen] = useState(false)
+  const [help, setHelp] = useState(null)         // «هل تواجه مشكلة؟»: { empno, category }
+  const [inactive, setInactive] = useState(false) // الحساب معطّل ← زر «طلب إعادة التفعيل»
 
   const errId = touched.id && !identifier.trim()
   const errPw = touched.pw && !password
@@ -112,6 +115,7 @@ export default function Login() {
     e.preventDefault()
     setTouched({ id: true, pw: true })
     setServerError('')
+    setInactive(false)
     if (!identifier.trim() || !password) return
     setLoading(true)
     try {
@@ -121,6 +125,7 @@ export default function Login() {
       else navigate('/')
     } catch (err) {
       setServerError(err?.response?.data?.message || t('login.error_generic'))
+      setInactive(err?.response?.data?.code === 'account_inactive')
     } finally {
       setLoading(false)
     }
@@ -200,19 +205,31 @@ export default function Login() {
               {errPw && <span className="c-err">✕ {t('login.required')}</span>}
             </label>
 
-            {serverError && <div className="c-alert">{serverError}</div>}
+            {serverError && (
+              <div className="c-alert">
+                {serverError}
+                {inactive && (
+                  <button type="button" className="c-alert-btn" onClick={() => setHelp({ empno: identifier.trim(), category: 'inactive' })}>
+                    {t('login.reactivate')}
+                  </button>
+                )}
+              </div>
+            )}
 
             <button className="c-btn" type="submit" disabled={loading}>
               {loading ? t('login.submitting') : t('login.submit')}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setForgotOpen(true)}
-              style={{ background: 'none', border: 'none', color: '#cf9d4e', cursor: 'pointer', fontSize: 13, marginTop: 14, fontFamily: 'inherit' }}
-            >
-              نسيت كلمة المرور؟
-            </button>
+            <div className="c-links">
+              <button type="button" className="c-link" onClick={() => setForgotOpen(true)}>
+                {t('login.forgot')}
+              </button>
+              <span className="c-link-sep" aria-hidden="true">·</span>
+              {/* طلب مساعدة لمدير النظام: للحساب المعطّل أو البريد المتغيّر أو أي مشكلة في الدخول */}
+              <button type="button" className="c-link" onClick={() => setHelp({ empno: identifier.trim(), category: '' })}>
+                {t('login.trouble')}
+              </button>
+            </div>
 
             <div className="c-foot lat">HSEQ · MELLITAH · 2026</div>
           </form>
@@ -220,6 +237,7 @@ export default function Login() {
       </div>
 
       <ForgotPasswordModal open={forgotOpen} onClose={() => setForgotOpen(false)} />
+      {help && <SupportModal open empno={help.empno} category={help.category} onClose={() => setHelp(null)} />}
     </div>
   )
 }

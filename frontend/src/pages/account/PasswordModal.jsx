@@ -92,7 +92,7 @@ export default function PasswordModal({ onClose }) {
             <Field label={t('change.new')} value={pw} onChange={(v) => { setPw(v); setError('') }} auto="new-password" />
             <Field label={t('change.confirm')} value={confirm} onChange={(v) => { setConfirm(v); setError('') }} auto="new-password" />
             <p className="pw-hint">{t('settings.pw_rules')}</p>
-            <Field label={t('change.new')} value={pw} onChange={setPw} auto="new-password" />
+                    <Field label={t('change.new')} value={pw} onChange={setPw} auto="new-password" />
             <Field label={t('change.confirm')} value={confirm} onChange={setConfirm} auto="new-password" />
 
             <ul className="pw-rules">

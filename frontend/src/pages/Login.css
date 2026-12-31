@@ -173,3 +173,16 @@
   .gold-line { width: 180px; animation: none; }
   .divider { transform: scaleY(1); animation: none; }
 }
+/* روابط تحت زر الدخول: نسيت كلمة المرور · هل تواجه مشكلة؟ */
+.c-links { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.c-link {
+  background: none; border: none; padding: 2px 0; color: #cf9d4e; cursor: pointer; font-size: 13px; font-family: inherit;
+}
+.c-link:hover { text-decoration: underline; }
+.c-link-sep { color: rgba(255, 255, 255, .25); }
+/* زر «طلب إعادة التفعيل» داخل رسالة الحساب المعطّل */
+.c-alert-btn {
+  display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-family: inherit;
+  font-size: 12.5px; font-weight: 700; background: rgba(207, 157, 78, .16); color: #f1d9a8; border: 1px solid rgba(207, 157, 78, .5);
+}
+.c-alert-btn:hover { background: rgba(207, 157, 78, .26); }

@@ -5,6 +5,8 @@ import Dashboard from './pages/Dashboard'
 import Users from './pages/admin/Users'
 import Lookups from './pages/admin/Lookups'
 import AuditLog from './pages/admin/AuditLog'
+import Archiving from './pages/admin/Archiving'
+import Support from './pages/admin/Support'
 import Inbox from './pages/hq/Inbox'
 import Registry from './pages/hq/Registry'
 import ActionsList from './pages/hq/ActionsList'
@@ -51,7 +53,9 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/admin/users" element={<Users />} />
         <Route path="/admin/lookups" element={<Lookups />} />
-        <Route path="/admin/audit-logs" element={<AuditLog />} />
+        <Route path="/admin/audit-logs" element={<AuditLog />} />       
+        <Route path="/admin/archiving" element={<Archiving />} />
+       <Route path="/admin/support" element={<Support />} />  
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/registry" element={<Registry />} />
         <Route path="/actions" element={<ActionsList />} />

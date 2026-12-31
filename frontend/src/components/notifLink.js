@@ -5,7 +5,8 @@ const LINKS = {
   weekly_report: (id) => `/weekly-reports/${id}`,
   monthly_report: (id) => `/monthly-reports/${id}`,
   consolidated_weekly: (id) => `/consolidated-weekly/${id}`,
-    consolidated_monthly: (id) => `/consolidated-monthly/${id}`,
+  consolidated_monthly: (id) => `/consolidated-monthly/${id}`,
+  support_request: () => '/admin/support',   // طلب مساعدة ← صفحة الطلبات عند مدير النظام
 }
 
 export const notifLink = (n, role) => {

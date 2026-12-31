@@ -27,7 +27,9 @@ export const MENU = {
     
     { to: '/admin/lookups', key: 'nav.lookups', icon: 'layers' },
     { to: '/admin/audit-logs', key: 'nav.audit_logs', icon: 'log' },
-  ],
+     { to: '/admin/archiving', key: 'nav.archiving', icon: 'archive' },
+     { to: '/admin/support', key: 'nav.support', icon: 'help' },
+    ],
     HQReportsSpecialist: HQ_SPECIALIST_MENU,
   HQCoordinator: HQ_MENU,
   Monitor: HQ_MENU,
@@ -37,7 +39,8 @@ export const MENU = {
 
 const PATHS = {
   home: <path d="M4 11l8-7 8 7M6 10v9h12v-9" />,
-  users: <>
+   help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 16.8v.1" /></>,
+ users: <>
     <circle cx="9" cy="8" r="3" /><path d="M3.5 19c0-3 3-4.6 6-4.6" />
     <circle cx="16.5" cy="9.5" r="2.4" /><path d="M14 19c0-2.3 2.2-3.6 4.6-3.6" />
   </>,

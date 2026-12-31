@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ManagesUsers;
+use App\Mail\AccountStatusMail;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -11,7 +12,7 @@ class ToggleUserActiveController extends Controller
 {
     use ManagesUsers;
 
-    // FR-115, 116, 118, 122, 123, 124: تعطيل/تفعيل حساب
+    // FR-115, 116, 118, 122, 123, 124: تعطيل/تفعيل حساب، وبعدها رسالة لصاحبه على بريده
     public function __invoke(Request $request, User $user)
     {
         $actor = $request->user();
@@ -47,10 +48,14 @@ class ToggleUserActiveController extends Controller
             return $taken;
         }
 
+        $changed = (bool) $user->is_active !== (bool) $data['is_active'];
         $user->update(['is_active' => $data['is_active']]);
         $verb = $data['is_active'] ? 'تفعيل' : 'تعطيل';
         $this->logAction($actor->id, "{$verb} حساب {$user->employee_no}" . (!empty($data['reason']) ? " — {$data['reason']}" : ''));
 
-        return response()->json(['user' => $this->userRow($user)]);
+        // نبلّغ صاحب الحساب بالبريد (لو الحالة فعلًا تغيّرت). فشل الإرسال ما يمنعش العملية
+        $sent = $changed && $user->email ? $this->sendMail($user->email, new AccountStatusMail($user, (bool) $data['is_active'])) : false;
+
+        return response()->json(['user' => $this->userRow($user), 'mail_sent' => $sent]);
     }
 }
