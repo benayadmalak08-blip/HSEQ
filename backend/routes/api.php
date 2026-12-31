@@ -1,5 +1,13 @@
 <?php
-
+use App\Http\Controllers\Api\Hq\MapController;
+use App\Http\Controllers\Api\Hq\StatsController;
+use App\Http\Controllers\Api\Hq\ConsolidatedWeeklyController;
+use App\Http\Controllers\Api\Hq\ConsolidatedWeeklyExportController;
+use App\Http\Controllers\Api\Hq\ConsolidatedMonthlyController;
+use App\Http\Controllers\Api\Hq\ConsolidatedMonthlyExportController;
+use App\Http\Controllers\Api\Hq\ArchiveController as HqArchiveController;
+use App\Http\Controllers\Api\Hq\ImportController;
+use App\Http\Controllers\Api\Hq\LegacyReportController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\ForgotPasswordController;
@@ -34,6 +42,21 @@ use App\Http\Controllers\Api\Site\ShowSiteCaseController;
 use App\Http\Controllers\Api\Site\SiteCasesController;
 use App\Http\Controllers\Api\Site\QualityController;
 use App\Http\Controllers\Api\Hq\QualityReviewController;
+use App\Http\Controllers\Api\Hq\OverviewController;
+use App\Http\Controllers\Api\Hq\InboxController;
+use App\Http\Controllers\Api\Hq\ShowCaseController;
+use App\Http\Controllers\Api\Hq\CaseThreadController;
+use App\Http\Controllers\Api\Hq\CaseReviewController;
+use App\Http\Controllers\Api\Hq\RegistryController;
+use App\Http\Controllers\Api\Hq\ActionReviewController;
+use App\Http\Controllers\Api\Hq\ActionsListController;
+use App\Http\Controllers\Api\Hq\WeeklyStatusController;
+use App\Http\Controllers\Api\Hq\ShowWeeklyReportController;
+use App\Http\Controllers\Api\Hq\ReportReviewController;
+use App\Http\Controllers\Api\Hq\ReportExportController;
+use App\Http\Controllers\Api\Hq\MonthlyStatusController;
+use App\Http\Controllers\Api\Hq\ShowMonthlyReportController;
+use App\Http\Controllers\Api\Hq\MonthlyFiguresController;
 use App\Http\Controllers\Api\QualityThreadController;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -124,7 +147,82 @@ Route::middleware(['auth:sanctum', 'role:SiteReportsSpecialist,SiteHSEQCoordinat
     Route::post('/{type}/{id}/messages', [ThreadController::class, 'send'])->where($only);     // رسالة جديدة
 });
 
+// ---------- لوحة التحكم: الشاشات المشتركة لأدوار الإدارة ----------
+// أخصائي التقارير – الإدارة، ومنسق الإدارة، والمراقب، ومدير الإدارة
+Route::middleware(['auth:sanctum', 'role:HQReportsSpecialist,HQCoordinator,Monitor,DepartmentManager'])->prefix('hq')->group(function () {
+    Route::get('/overview', [OverviewController::class, 'index']);         // UC-54: النظرة العامة
+    Route::get('/overview/items', [OverviewController::class, 'items']);   // UC-54 2أ: عناصر الرقم
+    Route::get('/inbox', [InboxController::class, 'index']);               // UC-41: الوارد
+    Route::get('/inbox/count', [InboxController::class, 'count']);         // عدد الوارد بجانب اسمه في القائمة
+    Route::get('/cases/{id}', ShowCaseController::class)->whereNumber('id');                  // UC-40: صفحة البلاغ
+    Route::get('/threads/{type}/{id}/path', [CaseThreadController::class, 'path'])              // FR-38: المسار
+        ->where(['type' => 'case|weekly_report|monthly_report', 'id' => '[0-9]+']);
+    Route::get('/threads/{type}/{id}/messages', [CaseThreadController::class, 'messages'])          // FR-78: المحادثة
+        ->where(['type' => 'case|weekly_report|monthly_report', 'id' => '[0-9]+']);
+    Route::post('/threads/{type}/{id}/messages', [CaseThreadController::class, 'send'])             // FR-77: رسالة جديدة
+        ->where(['type' => 'case|weekly_report|monthly_report', 'id' => '[0-9]+']);
+    Route::post('/cases/{id}/claim', [CaseReviewController::class, 'claim'])->whereNumber('id');       // UC-48: الاستلام
+    Route::post('/cases/{id}/forward', [CaseReviewController::class, 'forward'])->whereNumber('id');   // UC-10: الإحالة
+    Route::post('/cases/{id}/approve', [CaseReviewController::class, 'approve'])->whereNumber('id');   // UC-11: الاعتماد النهائي
+    Route::post('/cases/{id}/return', [CaseReviewController::class, 'sendBack'])->whereNumber('id');   // UC-12: الإرجاع
+    Route::get('/registry', [RegistryController::class, 'index']);            // UC-21: سجل البلاغات
+    Route::get('/registry/export', [RegistryController::class, 'export']);    // UC-52: تصدير Excel
+    Route::get('/actions', ActionsListController::class);                    // UC-16: متابعة إجراءات الحقول
+    Route::post('/actions/{id}/close', [ActionReviewController::class, 'close'])->whereNumber('id');       // UC-15: إغلاق الإجراء
+    Route::post('/actions/{id}/return', [ActionReviewController::class, 'sendBack'])->whereNumber('id');   // UC-15 3أ: إرجاعه
+    Route::get('/weekly', WeeklyStatusController::class);                    // UC-29: جدول حالة التقارير الأسبوعية + ما في المسار
+    Route::get('/weekly-reports/{id}', ShowWeeklyReportController::class)->whereNumber('id');    // صفحة التقرير الأسبوعي
+    $reports = ['type' => 'weekly_report|monthly_report', 'id' => '[0-9]+'];
+    Route::post('/reports/{type}/{id}/forward', [ReportReviewController::class, 'forward'])->where($reports);   // FR-52: الإحالة
+    Route::post('/reports/{type}/{id}/approve', [ReportReviewController::class, 'approve'])->where($reports);   // FR-52: الاعتماد
+    Route::post('/reports/{type}/{id}/return', [ReportReviewController::class, 'sendBack'])->where($reports);   // FR-52: الإرجاع
+    Route::get('/reports/{type}/{id}/export', ReportExportController::class)->where($reports);       // UC-18: تصدير Word / PDF
+    Route::get('/monthly', MonthlyStatusController::class);                  // جدول حالة التقارير الشهرية + ما في المسار
+    Route::get('/monthly-reports/{id}', ShowMonthlyReportController::class)->whereNumber('id');  // صفحة التقرير الشهري
+    Route::get('/figures', [MonthlyFiguresController::class, 'index']);         // UC-37: الأرقام الشهرية
+    Route::get('/figures/export', [MonthlyFiguresController::class, 'export']); // FR-68: تصدير Excel
+    Route::get('/figures/series', [MonthlyFiguresController::class, 'series']); // رسم بند عبر الأشهر
+    Route::get('/map', MapController::class);                                // FR-91: خريطة البلاغات
+    Route::get('/stats', StatsController::class);     
+    Route::get('/archive/cases', [HqArchiveController::class, 'cases']);      // FR-100/101: أرشيف البلاغات (كل الحقول)
+Route::get('/archive/reports', [HqArchiveController::class, 'reports']);  // أرشيف التقارير                       // FR-92: الإحصائيات
+
+
+    // التقرير الأسبوعي المجمّع (UC-50، UC-38، UC-63)
+    Route::get('/consolidated-weekly', [ConsolidatedWeeklyController::class, 'index']);
+    Route::post('/consolidated-weekly', [ConsolidatedWeeklyController::class, 'store']);
+    Route::get('/consolidated-weekly/{id}', [ConsolidatedWeeklyController::class, 'show'])->whereNumber('id');
+    Route::put('/consolidated-weekly/{id}', [ConsolidatedWeeklyController::class, 'update'])->whereNumber('id');
+    Route::get('/consolidated-weekly/{id}/path', [ConsolidatedWeeklyController::class, 'path'])->whereNumber('id');
+    Route::post('/consolidated-weekly/{id}/submit', [ConsolidatedWeeklyController::class, 'submit'])->whereNumber('id');
+    Route::post('/consolidated-weekly/{id}/forward', [ConsolidatedWeeklyController::class, 'forward'])->whereNumber('id');
+    Route::post('/consolidated-weekly/{id}/approve', [ConsolidatedWeeklyController::class, 'approve'])->whereNumber('id');
+    Route::post('/consolidated-weekly/{id}/return', [ConsolidatedWeeklyController::class, 'sendBack'])->whereNumber('id');
+        Route::get('/consolidated-weekly/{id}/export', ConsolidatedWeeklyExportController::class)->whereNumber('id');
+        Route::post('/consolidated-weekly/{id}/remind-quality', [ConsolidatedWeeklyController::class, 'remindQuality'])->whereNumber('id');
+        
+    // التقرير الشهري المجمّع (HSEQ-MR)
+    Route::get('/consolidated-monthly', [ConsolidatedMonthlyController::class, 'index']);
+    Route::post('/consolidated-monthly', [ConsolidatedMonthlyController::class, 'store']);
+    Route::get('/consolidated-monthly/{id}', [ConsolidatedMonthlyController::class, 'show'])->whereNumber('id');
+    Route::put('/consolidated-monthly/{id}', [ConsolidatedMonthlyController::class, 'update'])->whereNumber('id');
+    Route::get('/consolidated-monthly/{id}/path', [ConsolidatedMonthlyController::class, 'path'])->whereNumber('id');
+    Route::get('/consolidated-monthly/{id}/export', ConsolidatedMonthlyExportController::class)->whereNumber('id');
+    Route::post('/consolidated-monthly/{id}/submit', [ConsolidatedMonthlyController::class, 'submit'])->whereNumber('id');
+    Route::post('/consolidated-monthly/{id}/forward', [ConsolidatedMonthlyController::class, 'forward'])->whereNumber('id');
+    Route::post('/consolidated-monthly/{id}/approve', [ConsolidatedMonthlyController::class, 'approve'])->whereNumber('id');
+    Route::post('/consolidated-monthly/{id}/return', [ConsolidatedMonthlyController::class, 'sendBack'])->whereNumber('id');
+    });
+
 // ---------- وحدة الجودة ----------
+// ---------- الاستيراد والتقارير السابقة: أخصائي التقارير – الإدارة بس ----------
+Route::middleware(['auth:sanctum', 'role:HQReportsSpecialist'])->prefix('hq')->group(function () {
+    Route::get('/import/sites', [ImportController::class, 'sites']);                  // الحقول للاختيار
+    Route::post('/import/check', [ImportController::class, 'check']);                 // UC-23: فحص سجل Excel
+    Route::post('/import/run', [ImportController::class, 'run']);                     // UC-23: الاستيراد
+    Route::get('/import/{token}/errors', [ImportController::class, 'errors']);        // UC-23 3ب: تنزيل الصفوف اللي تحتاج تصحيح
+    Route::post('/legacy-reports', [LegacyReportController::class, 'store']);         // UC-24: إضافة تقرير PDF سابق
+});
 // منسق HSEQ – الحقل (تطبيق الهاتف): UC-19، UC-31، UC-32، UC-55، UC-30
 Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator'])->prefix('quality')->group(function () {
     Route::get('/audits', [QualityController::class, 'index']);                                            // التدقيقات وحالاتها + البحث
@@ -147,6 +245,12 @@ Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator,QualityCoordinator,
 // أرقام الجودة للفترة: القسم 2 في التقرير الأسبوعي المجمّع (أدوار الإدارة)
 Route::middleware(['auth:sanctum', 'role:HQReportsSpecialist,HQCoordinator,Monitor,DepartmentManager,QualityCoordinator'])
     ->get('/hq/quality/figures', [QualityReviewController::class, 'figures']);
+    // UC-51: منسق الجودة يكتب القسم 12 في أقدم تقرير أسبوعي مجمّع ما اعتُمدش
+Route::middleware(['auth:sanctum', 'role:QualityCoordinator'])->prefix('quality/consolidated-weekly')->group(function () {
+    Route::get('/current', [ConsolidatedWeeklyController::class, 'qualityCurrent']);
+    Route::put('/{id}', [ConsolidatedWeeklyController::class, 'quality'])->whereNumber('id');
+        Route::get('/{id}', [ConsolidatedWeeklyController::class, 'qualityShow'])->whereNumber('id');
+});
 Route::middleware(['auth:sanctum', 'role:QualityCoordinator,DepartmentManager'])->prefix('hq/quality')->group(function () {
     $only = ['type' => 'audit|nonconformity', 'id' => '[0-9]+'];
     Route::get('/pending', [QualityReviewController::class, 'pending']);

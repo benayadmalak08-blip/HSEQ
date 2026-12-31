@@ -34,22 +34,68 @@ return [
     // Site coordinator review
     'not_in_review'          => 'This item is not awaiting your review.',
     'return_reason_required' => 'A return reason is required.',
-   
+
+    // Consolidated reports
+    'cw_not_ended' => 'The week has not ended yet. The consolidated report is created after the week ends.',
+    'cm_not_ended' => 'The month has not ended yet. The consolidated monthly report is created after the month ends.',
+
+    // Case registry (FR-88 to FR-90)
+    'registry_empty' => 'No reports match the search, so no file was created.',
+    'registry' => [
+        'sheet'  => 'Case Registry',
+        'yes'    => 'Yes',
+        'col'    => [
+            'ref' => 'No.', 'date' => 'Date', 'time' => 'Time', 'site' => 'Field', 'type' => 'Type',
+            'domain' => 'Domain', 'title' => 'Title', 'description' => 'Description', 'event_site' => 'Event site',
+            'location' => 'Location in field', 'golden_rule' => 'Golden rule', 'department' => 'Concerned department',
+            'likelihood' => 'Likelihood', 'severity' => 'Severity', 'score' => 'Risk score', 'risk' => 'Risk level',
+            'stage' => 'Stage', 'status' => 'Status', 'actions' => 'Actions', 'imported' => 'Imported',
+                        'equipment' => 'Equipment', 'contractor' => 'Contractor name', 'activity' => 'Activity', 'event_dept' => 'Event department',
+            'outcome' => 'Potential outcome', 'action' => 'Corrective action', 'due' => 'Estimated closing date', 'closed_on' => 'Closing date',
+        ],
+        'domain' => ['Safety' => 'Safety', 'Health' => 'Health', 'Environment' => 'Environment'],
+        'risk'   => ['Low' => 'Low', 'Medium' => 'Medium', 'High' => 'High'],
+        'status' => ['open' => 'Open', 'closed' => 'Closed'],
+        'stage'  => [
+            'HQReview' => 'Under HQ review', 'HQConfirm' => 'Awaiting confirmation', 'MonitorApproval' => 'Awaiting monitor approval',
+            'ManagerApproval' => 'Awaiting manager approval', 'InExecution' => 'Approved – in execution', 'Closed' => 'Closed',
+        ],
+    ],
+
+    'action_not_awaiting' => 'This action is not awaiting closure by the manager.',
+    'pdf_failed'          => 'Could not create the PDF file. Try exporting as Word.',
+    'export_failed'       => 'Could not create the file. Please try again.',
+
+    // Monthly figures (FR-65 to FR-68)
+    'figures_empty' => 'No approved figures for this selection, so no file was created.',
+    'figures' => [
+        'sheet'          => 'Monthly Figures',
+        'item'           => 'Item',
+        'total'          => 'Total',
+        'months_missing' => ':n months missing',
+        'partial_note'   => 'Partial total: no approved report for :missing.',
+    ],
+
+    'invalid_kpi'         => 'Unknown indicator.',
+    'already_claimed'     => 'This report was claimed by :name, so you cannot work on it.',
+    'claim_first'         => 'Claim the report before reviewing it.',
+    'no_actions_required' => 'This report has no actions: mark it as “No further action required” before forwarding.',
+
     // Quality
-    'quality_not_returned'    => 'This item has not been returned to you, so it cannot be edited.',
-    'audit_closed'            => 'This audit is closed; a new nonconformity cannot be recorded on it.',
-    'ncr_not_in_execution'    => 'The action cannot be closed before the department manager approves the nonconformity.',
-    'proof_required'          => 'Attach a proof photo to close the action.',
-    'ncr_late_reason'         => 'The nonconformity is past its due date. Enter the reason for the delay.',
+    'quality_not_returned' => 'This item has not been returned to you, so it cannot be edited.',
+    'audit_closed'         => 'This audit is closed; a new nonconformity cannot be recorded on it.',
+    'ncr_not_in_execution' => 'The action cannot be closed before the department manager approves the nonconformity.',
+    'proof_required'       => 'Attach a proof photo to close the action.',
+    'ncr_late_reason'      => 'The nonconformity is past its due date. Enter the reason for the delay.',
     'quality_attrs' => [
-             'discipline' => 'audit discipline',
+        'discipline' => 'audit discipline',
         'auditee' => 'audited party',
         'preventive_action' => 'preventive action',
-    'type' => 'audit type', 'topic' => 'topic', 'team' => 'audit team',
+        'type' => 'audit type', 'topic' => 'topic', 'team' => 'audit team',
         'audit_date' => 'audit date', 'result' => 'result', 'title' => 'title',
         'description' => 'description', 'corrective_action' => 'corrective action',
         'department_id' => 'responsible department', 'nc_date' => 'nonconformity date',
         'due_date' => 'due date', 'what_was_done' => 'what was done',
         'photo' => 'proof photo', 'late_reason' => 'delay reason', 'reason' => 'return reason',
     ],
-    ];
+];

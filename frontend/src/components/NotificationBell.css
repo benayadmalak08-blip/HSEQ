@@ -1,0 +1,30 @@
+/* ===== زر الإشعارات والشريط (FR-84، FR-85) ===== */
+.nb-btn { position: relative; }
+.nb-badge {
+  position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800;
+  display: grid; place-items: center; border: 2px solid var(--panel);
+}
+
+.nb-toast {
+  position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 2000;
+  display: flex; align-items: stretch; max-width: min(560px, calc(100vw - 32px));
+  background: var(--panel); border: 1px solid var(--bronze); border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35); overflow: hidden; animation: nb-in .25s ease-out;
+}
+@keyframes nb-in { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.nb-toast-body {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; background: none;
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-align: start; min-width: 0;
+}
+.nb-toast-text { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* سهم «فتح» في آخر الشريط */
+.nb-go { flex: none; color: var(--bronze); font-weight: 800; font-size: 13px; margin-inline-start: 6px; }
+
+/* شارة الفئة: عاجل / مُرجَع / جديد */
+.nb-cat {
+  flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  background: color-mix(in srgb, var(--bronze) 16%, transparent); color: var(--bronze);
+}
+.nb-Urgent { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.nb-Returned { background: color-mix(in srgb, #e8893a 18%, transparent); color: #e8893a; }

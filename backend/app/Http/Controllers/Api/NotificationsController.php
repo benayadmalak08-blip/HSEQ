@@ -93,11 +93,13 @@ class NotificationsController extends Controller
             ->leftJoin('monthly_reports as m', fn ($j) => $j->on('m.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'monthly_report'))
             ->leftJoin('audits as au', fn ($j) => $j->on('au.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'audit'))
             ->leftJoin('nonconformities as nc', fn ($j) => $j->on('nc.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'nonconformity'))
+            ->leftJoin('consolidated_weeklies as cw', fn ($j) => $j->on('cw.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'consolidated_weekly'))
+                        ->leftJoin('consolidated_monthlies as cm', fn ($j) => $j->on('cm.id', '=', 'n.subject_id')->where('n.subject_type', '=', 'consolidated_monthly'))
             ->where('n.user_id', $user->id)
             ->select('n.id', 'n.category', 'n.text', 'n.is_read', 'n.created_at', 'n.subject_type', 'n.subject_id')
             ->selectRaw($hasFlag ? 'n.needs_action' : '0 as needs_action')
-            ->selectRaw('COALESCE(c.reference_no, w.reference_no, m.reference_no, au.reference_no, nc.reference_no) as reference_no')
-            ->selectRaw('COALESCE(c.stage, w.stage, m.stage, au.stage, nc.stage) as stage')
+            ->selectRaw('COALESCE(c.reference_no, w.reference_no, m.reference_no, au.reference_no, nc.reference_no, cw.reference_no, cm.reference_no as reference_no ')
+            ->selectRaw('COALESCE(c.stage, w.stage, m.stage, au.stage, nc.stage,cw.stage, cm.stage) as stage')
             ->selectSub($leftSince, 'left_since');
     }
 

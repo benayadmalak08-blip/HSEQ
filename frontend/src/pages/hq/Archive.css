@@ -1,0 +1,28 @@
+/* ===== الأرشيف (FR-100) ===== */
+.ar-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.ar-bar .ib-select {
+  height: 38px; min-width: 150px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 14px;
+  border: 1px solid var(--line); background: var(--sunk); color: var(--ink);
+  color-scheme: dark light; cursor: pointer;
+}
+.ar-bar .ib-select:focus { outline: none; border-color: var(--bronze); }
+.ar-count { margin-inline-start: auto; font-size: 13px; }
+.ar-kind {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: var(--sunk); border: 1px solid var(--line); color: var(--ink);
+}
+.ar-weekly { color: #4f8fd6; }
+.ar-monthly { color: var(--bronze); }
+.ar-legacy { color: var(--muted); }
+.ar-open { color: var(--bronze); font-weight: 700; font-size: 13px; white-space: nowrap; }
+/* خانة البحث: بنفس شكل القوائم، وأيقونة عدسة، وتاخذ باقي العرض */
+.ar-bar .ib-search {
+  flex: 1; min-width: 220px; height: 38px; padding: 0 38px 0 12px; border-radius: 10px;
+  font: inherit; font-size: 14px; color: var(--ink);
+  border: 1px solid var(--line); background-color: var(--sunk);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8e98' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-size: 18px; background-position: right 12px center;
+}
+[dir='ltr'] .ar-bar .ib-search { padding: 0 12px 0 38px; background-position: left 12px center; }
+.ar-bar .ib-search::placeholder { color: var(--muted); }
+.ar-bar .ib-search:focus { outline: none; border-color: var(--bronze); }

@@ -126,6 +126,7 @@ class _HseqAppState extends State<HseqApp> {
           title: 'HSEQ',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: Push.messengerKey,
+          navigatorKey: Push.navigatorKey,
           theme: _theme(Brightness.light),
           darkTheme: _theme(Brightness.dark),
           themeMode: AppAppearance.instance.mode,

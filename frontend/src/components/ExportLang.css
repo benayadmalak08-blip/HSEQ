@@ -1,0 +1,44 @@
+/* نافذة اختيار لغة الملف قبل التصدير */
+.el-modal {
+  position: relative; width: min(92vw, 430px); padding: 26px 24px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .4); text-align: center;
+  animation: el-pop .2s cubic-bezier(.2, .9, .3, 1.2);
+}
+@keyframes el-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.el-x {
+  position: absolute; top: 10px; inset-inline-end: 12px; border: 0; background: none;
+  color: var(--muted); font-size: 24px; line-height: 1; padding: 2px 6px; cursor: pointer;
+}
+.el-x:hover { color: var(--ink); }
+.el-badge {
+  display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+  letter-spacing: .4px; color: var(--gold, #cf9d4e); background: rgba(207, 157, 78, .12);
+  border: 1px solid rgba(207, 157, 78, .3);
+}
+.el-modal h3 { margin: 12px 0 4px; font-size: 18px; font-weight: 800; color: var(--ink); }
+.el-sub { margin: 0 auto 18px; max-width: 330px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+.el-opts { display: grid; gap: 10px; }
+.el-opt {
+  position: relative; display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 14px 16px; border-radius: 14px; cursor: pointer; text-align: start;
+  background: var(--bg, rgba(255, 255, 255, .02)); border: 1px solid var(--line); color: var(--ink);
+  transition: border-color .15s, transform .15s, background .15s;
+}
+.el-opt:hover, .el-opt:focus-visible {
+  outline: none; border-color: var(--gold, #cf9d4e); background: rgba(207, 157, 78, .07); transform: translateY(-1px);
+}
+.el-glyph {
+  flex: 0 0 46px; height: 46px; display: grid; place-items: center; border-radius: 12px;
+  font-size: 20px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #cf9d4e, #a7742c);
+}
+.el-opt.en .el-glyph { font-size: 16px; background: linear-gradient(135deg, #5aa0e6, #3a72b0); }
+.el-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.el-txt b { font-size: 15px; font-weight: 800; }
+.el-txt small { font-size: 12px; color: var(--muted); }
+.el-cur {
+  margin-inline-start: auto; padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  color: var(--muted); border: 1px solid var(--line); white-space: nowrap;
+}

@@ -239,7 +239,7 @@ class WeeklyReportController extends Controller
     }
 
     /** تقرير من حقل المستخدم */
-    private function mine(Request $request, int $id): object
+    protected function mine(Request $request, int $id): object
     {
         $row = DB::table('weekly_reports')
             ->where('id', $id)
@@ -262,7 +262,7 @@ class WeeklyReportController extends Controller
         return $row;
     }
 
-    private function payload(object $row): array
+    protected function payload(object $row): array
     {
         $from = CarbonImmutable::parse($row->period_from, WF::TZ);
         $to = CarbonImmutable::parse($row->period_to, WF::TZ);

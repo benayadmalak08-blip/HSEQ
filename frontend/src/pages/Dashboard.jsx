@@ -6,6 +6,8 @@ import refineryDay from '../assets/refinery_day_separate.png'  // صورة ال�
 import refineryNight from '../assets/refinery_night.jpg'       // صورة الحقل ليلًا (للوضع الداكن)
 import logoFull from '../assets/logo_full_dark.png'            // الشعار الكامل مع العبارة
 import './Dashboard.css'
+import Overview from './hq/Overview'
+import { HQ_ROLES } from '../components/nav'
 
 // أيقونات التنبيهات
 const ICONS = {
@@ -45,9 +47,9 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
 // ===== الرقم يعدّ من 0 لين قيمته =====
 function CountUp({ value, ms = 900 }) {
   const [n, setN] = useState(0)
+  const still = calm()   // الحركات مطفية ← يطلع الرقم مباشرة
   useEffect(() => {
-    if (typeof value !== 'number') return
-    if (calm()) { setN(value); return }
+    if (typeof value !== 'number' || still) return
     let raf
     const t0 = performance.now()
     const step = (now) => {
@@ -57,8 +59,8 @@ function CountUp({ value, ms = 900 }) {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [value, ms])
-  return typeof value === 'number' ? n : value
+  }, [value, ms, still])
+  return typeof value === 'number' && !still ? n : value
 }
 
 // خط ناعم يمر بالنقاط (بدل الخطوط المكسّرة)
@@ -187,21 +189,23 @@ function RoleDonut({ byRole, t }) {
   const groups = GROUPS.map((g) => ({ ...g, value: g.roles.reduce((s, r) => s + count(r), 0) }))
   const total = groups.reduce((s, g) => s + g.value, 0)
   const R = 54, C = 2 * Math.PI * R, GAP = total > 0 ? 3 : 0
-  let start = 0
+  // بداية كل قطعة = مجموع أطوال القطع اللي قبلها
+  const segs = groups.map((g, i) => {
+    const len = total ? (g.value / total) * C : 0
+    const start = groups.slice(0, i).reduce((sum, x) => sum + (total ? (x.value / total) * C : 0), 0)
+    return { ...g, len, start }
+  })
   return (
     <div className="donut">
       <div className="donut-fig">
         <svg viewBox="0 0 140 140" aria-hidden="true">
           <circle cx="70" cy="70" r={R} className="ring-bg" />
-          {groups.map((g) => {
-            const len = total ? (g.value / total) * C : 0
-            const seg = Math.max(0, len - GAP)
-            const el = g.value > 0 && (
+          {segs.map((g) => {
+            const seg = Math.max(0, g.len - GAP)
+            return g.value > 0 && (
               <circle key={g.key} cx="70" cy="70" r={R} className={`donut-seg g-${g.key}`}
-                strokeDasharray={`${seg} ${C - seg}`} strokeDashoffset={-start} />
+                strokeDasharray={`${seg} ${C - seg}`} strokeDashoffset={-g.start} />
             )
-            start += len
-            return el
           })}
         </svg>
         <div className="donut-mid"><b><CountUp value={total} /></b><span>{t('dash.active_accounts')}</span></div>
@@ -258,6 +262,9 @@ export default function Dashboard() {
     if (!isAdmin) return
     api.get('/admin/stats').then((r) => setS(r.data)).catch(() => setS(false))
   }, [isAdmin])
+
+  // أدوار الإدارة الأربعة: النظرة العامة (UC-54)
+  if (HQ_ROLES.includes(user?.role)) return <Overview />
 
   // الأدوار الثانية: ترحيب بس لين نبنو لوحاتهم
   if (!isAdmin) {

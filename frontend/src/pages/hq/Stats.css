@@ -1,0 +1,39 @@
+/* ===== الإحصائيات (FR-92) ===== */
+.fg-bar .ib-select {
+  height: 38px; min-width: 160px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 14px;
+  border: 1px solid var(--line); background: var(--sunk); color: var(--ink);
+  color-scheme: dark light; cursor: pointer;
+}
+.fg-bar .ib-select:focus { outline: none; border-color: var(--bronze); }
+
+.st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+@media (max-width: 900px) { .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.st-kpi .fg-kpi-val { font-size: 26px; }
+.st-kpi.good .fg-kpi-val { color: var(--green); }
+.st-note { font-size: 12px; color: var(--muted); }
+
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .st-grid { grid-template-columns: 1fr; } }
+.st-card { padding: 14px 16px; min-width: 0; }
+.st-wide { grid-column: 1 / -1; }
+.st-empty { margin: 6px 0; font-size: 13px; color: var(--muted); }
+
+.st-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.st-bars li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; align-items: center; gap: 10px; }
+.st-lbl { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-track { height: 12px; border-radius: 999px; background: var(--sunk); overflow: hidden; display: block; }
+.st-track > i { display: block; height: 100%; border-radius: 999px; min-width: 4px; transition: width .3s ease; }
+.st-n { font-size: 14px; font-weight: 800; color: var(--ink); min-width: 24px; text-align: end; }
+
+/* الإجراءات: شريط مقسوم بعرض الصادر */
+.st-split { display: flex; gap: 2px; background: none; }
+.st-split::before { content: none; }
+.st-split { width: var(--w); min-width: 8px; }
+.st-split > i { border-radius: 0; min-width: 4px; }
+.st-split > i:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+.st-split > i:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+.st-act-n { display: grid; justify-items: end; line-height: 1.25; }
+.st-act-n b { font-size: 14px; font-weight: 800; color: var(--ink); }
+.st-act-n small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.st-act-n .st-late { color: var(--red); font-weight: 700; }
+.st-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }

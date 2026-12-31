@@ -16,9 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminOnly::class,
             'role'  => \App\Http\Middleware\RoleOnly::class,
         ]);
-        // لغة رسائل الخادم حسب الهيدر X-Lang (ar أو en)
+                // لغة الخادم حسب ?lang أو الهيدر X-Lang (ar أو en)، وأسماء البنود بنفس اللغة
         $middleware->api(prepend: [
             \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\TranslateLabels::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -11,6 +11,7 @@ class StageHolder
     public const HOLDER = [
         'Draft'           => 'SiteReportsSpecialist',
         'SiteReview'      => 'SiteHSEQCoordinator',
+        'Preparation'     => 'HQReportsSpecialist',   // التقرير المجمّع
         'HQReview'        => 'HQReportsSpecialist',
         'HQConfirm'       => 'HQCoordinator',
         'MonitorApproval' => 'Monitor',

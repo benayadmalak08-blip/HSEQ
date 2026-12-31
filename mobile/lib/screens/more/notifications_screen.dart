@@ -3,16 +3,10 @@ import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
 import '../../core/appearance.dart';
-import '../../core/monthly_reports.dart';
 import '../../core/notifications.dart';
 import '../../core/ui.dart';
-import '../../core/weekly_reports.dart';
 import '../../l10n/strings.dart';
-import '../cases/case_detail_screen.dart';
-import '../reports/monthly_report_screen.dart';
-import '../reports/weekly_report_screen.dart';
-import '../quality/audit_detail_screen.dart';
-import '../quality/ncr_detail_screen.dart';
+import 'notif_open.dart';
 
 /// الإشعارات (UC-28، FR-82): مصنفة عاجل/مُرجَع/جديد، والضغط يفتح العنصر
 class NotificationsScreen extends StatefulWidget {
@@ -55,21 +49,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final id = n.subjectId;
     if (id == null) return;
     try {
-      Widget? page;
-      switch (n.subjectType) {
-        case 'case':
-          page = CaseDetailScreen(id: id, referenceNo: n.referenceNo ?? '—');
-        case 'weekly_report':
-          page = WeeklyReportScreen(report: await WeeklyReports.get(id));
-        case 'monthly_report':
-          page = MonthlyReportScreen(report: await MonthlyReports.get(id));
-        case 'audit':
-          page = AuditDetailScreen(id: id, referenceNo: n.referenceNo ?? '—');
-        case 'nonconformity':
-          page = NcrDetailScreen(id: id, referenceNo: n.referenceNo ?? '—');
-      }
+      // صفحة العنصر من notif_open.dart (نفسها المستعملة في شريط الإشعار)
+      final page = await notifPage(n.subjectType, id, n.referenceNo);
       if (page == null || !mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
       back();
     } catch (e) {
       if (!mounted) return;
@@ -141,8 +124,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             onSelected: (_) => setState(() => _showDone = done),
                             showCheckmark: false,
                             selectedColor: (done
-                                    ? const Color(0xFF34C17B)
-                                    : const Color(0xFFE8893A))
+                                ? const Color(0xFF34C17B)
+                                : const Color(0xFFE8893A))
                                 .withValues(alpha: 0.22),
                             labelStyle: TextStyle(
                                 color: pal.text, fontWeight: FontWeight.w700),

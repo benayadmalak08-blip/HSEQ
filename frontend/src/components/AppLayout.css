@@ -108,3 +108,22 @@
 @media (prefers-reduced-motion: reduce) {
   .page *, .page h1 { animation: none !important; }
 }
+
+/* عدد الوارد بجانب اسمه */
+.tb-pill { position: relative; }
+.tb-badge {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-inline-start: 6px;
+  border-radius: 10px; background: var(--red); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1;
+}
+.rail-btn { position: relative; }
+.rail-badge {
+  position: absolute; top: -3px; inset-inline-end: -3px; min-width: 18px; height: 18px; padding: 0 5px;
+  display: grid; place-items: center; border-radius: 9px; background: var(--red); color: #fff;
+  font-size: 10.5px; font-weight: 700; line-height: 1; border: 2px solid var(--bg);
+}
+/* القائمة كبرت (12 شاشة): نصغّروا الأزرار شوية، ونخبّوا الاسم، وفي الشاشات الأصغر تكفي الأيقونات على الجنب */
+.tb-pills { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tb-pills::-webkit-scrollbar { display: none; }
+@media (max-width: 1700px) { .tb-pill { padding: 7px 11px; font-size: 12.5px; } }
+@media (max-width: 1500px) { .tb-who { display: none; } }
+@media (max-width: 1280px) { .topbar { grid-template-columns: auto 1fr; } .tb-pills { display: none; } }

@@ -248,7 +248,7 @@ class MonthlyReportController extends Controller
         return DB::table('monthly_reports')->where('site_code', $site)->where('month', $ym)->first();
     }
 
-    private function mine(Request $request, int $id): object
+    protected function mine(Request $request, int $id): object
     {
         $row = DB::table('monthly_reports')
             ->where('id', $id)
@@ -308,7 +308,7 @@ class MonthlyReportController extends Controller
         ];
     }
 
-    private function payload(object $row): array
+    protected function payload(object $row): array
     {
         $f = $this->figures($row);
 

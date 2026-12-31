@@ -1,0 +1,72 @@
+/* ===== الأرقام الشهرية (UC-37) ===== */
+.fg-bar { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; padding: 14px 16px; margin-bottom: 12px; }
+.fg-field { display: grid; gap: 6px; }
+.fg-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+.fg-h { font-size: 14px; margin: 0 0 10px; color: var(--ink); }
+
+.fg-status { margin-bottom: 12px; padding: 14px 16px; }
+.fg-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.fg-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--sunk); font: inherit; font-size: 13px; color: var(--ink); cursor: default;
+}
+.fg-pill.go { cursor: pointer; }
+.fg-pill.go:hover { border-color: var(--bronze); }
+.fg-pill:disabled { opacity: 1; }
+.fg-pill b { font-weight: 700; }
+.fg-pill .wk-dot { width: 8px; height: 8px; border-radius: 50%; }
+.fg-pill-st { font-size: 12px; font-weight: 700; background: none !important; }
+.fg-pill-st.wk-not_sent { color: var(--muted); }
+.fg-late-tag { font-size: 11px; color: #e8893a; }
+
+.fg-partial { margin-bottom: 12px; font-size: 14px; }
+
+.fg-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+@media (max-width: 1100px) { .fg-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .fg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fg-kpi { display: grid; gap: 4px; padding: 12px 14px; }
+.fg-kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+.fg-kpi-val { font-size: 22px; font-weight: 800; color: var(--ink); }
+.fg-chg { font-size: 12px; font-weight: 700; color: var(--muted); }
+.fg-chg.up { color: var(--green); }
+.fg-chg.down { color: var(--red); }
+
+.fg-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; text-align: center; }
+.fg-empty-ic { font-size: 34px; color: var(--bronze); line-height: 1; }
+.fg-empty h2 { margin: 0; font-size: 17px; color: var(--ink); }
+.fg-empty p { margin: 0 0 6px; max-width: 520px; }
+
+.fg-table th, .fg-table td { text-align: start; }
+.fg-item { min-width: 260px; }
+.fg-n { text-align: center !important; white-space: nowrap; }
+.fg-total { font-weight: 800; color: var(--ink) !important; background: color-mix(in srgb, var(--bronze) 8%, transparent); }
+.fg-grp td { font-weight: 800; color: var(--bronze) !important; background: var(--sunk); }
+.fg-on td { background: color-mix(in srgb, var(--bronze) 14%, transparent); }
+.fg-hint { margin: 10px 0 6px; font-size: 13px; }
+.fg-chart { margin-bottom: 20px; }
+.fg-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.fg-legend span, .fg-tip span { display: inline-flex; align-items: center; gap: 6px; }
+.fg-sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.fg-sw-total { background: none; border-top: 2px dashed var(--ink); height: 0; }
+.fg-svg-wrap { position: relative; }
+.fg-svg { width: 100%; height: auto; display: block; }
+.fg-grid { stroke: var(--line); stroke-width: 1; }
+.fg-ax { fill: var(--muted); font-size: 11px; }
+.fg-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.fg-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fg-line-total { stroke: var(--ink); stroke-dasharray: 5 4; }
+.fg-dot { fill: currentColor; stroke: var(--panel); stroke-width: 2; }
+.fg-tip {
+  position: absolute; top: 6px; transform: translateX(-50%); pointer-events: none; z-index: 2;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  display: grid; gap: 3px; font-size: 12px; color: var(--ink); white-space: nowrap;
+}
+.fg-tip.at-end { transform: translateX(calc(-100% - 10px)); }
+.fg-tip.at-start { transform: translateX(10px); }
+/* خانة الشهر وقائمة الحقل بنفس ارتفاع وشكل أزرار الاختيار */
+.fg-bar .ib-select {
+  height: 38px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 14px;
+  border: 1px solid var(--line); background: var(--sunk); color: var(--ink);
+  color-scheme: dark light;
+}
+.fg-bar .ib-select:focus { outline: none; border-color: var(--bronze); }

@@ -1,0 +1,35 @@
+/* ===== نافذة أنشطة الجودة (القسم 12) ===== */
+.qs-modal { width: min(94vw, 620px); padding: 0; overflow: hidden; }
+.qs-head {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bronze) 16%, var(--panel)), var(--panel) 70%);
+  border-bottom: 1px solid var(--line);
+}
+.qs-ic {
+  flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--grad); color: var(--bronze-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--bronze) 30%, transparent);
+}
+.qs-ic svg { width: 24px; height: 24px; }
+.qs-ttl { flex: 1; min-width: 0; }
+.qs-ttl h3 { margin: 0; font-size: 17px; color: var(--ink); }
+.qs-ttl p { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--muted); }
+.qs-ttl b { color: var(--bronze); }
+.qs-body { padding: 16px 20px 18px; display: grid; gap: 14px; }
+
+.qs-auto { padding: 12px 14px; border-radius: 12px; background: var(--sunk); border: 1px dashed var(--line); }
+.qs-auto h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink); }
+.qs-auto h4 small { margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 600; }
+.qs-auto ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 3px; font-size: 13px; color: var(--ink); }
+.qs-nil { margin: 0; color: var(--muted); font-style: italic; font-size: 13px; }
+
+.qs-field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.qs-field textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 150px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.6;
+  text-align: left;
+}
+.qs-field textarea:focus { outline: none; border-color: var(--bronze); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bronze) 18%, transparent); }
+.qs-field textarea::placeholder { color: var(--muted); opacity: .7; }
+.qs-field small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.qs-lock { margin: 0; font-size: 12.5px; color: var(--muted); }
+.qs-foot { display: flex; gap: 10px; flex-wrap: wrap; }
