@@ -57,7 +57,8 @@ class QualityFlow
     /** الحقل-AUD-تسلسل أو الحقل-NCR-تسلسل (FR-104)، داخل المعاملة */
     public static function nextReference(string $table, string $site, string $code): string
     {
-        $prefix = "{$site}-{$code}-";
+            // بالسنة زي سجل الشركة (ML-NCR-2016-01): MCX-NCR-2027-0001، والترقيم يبدا من جديد كل سنة
+        $prefix = "{$site}-{$code}-".now()->year.'-';
         $last = DB::table($table)
             ->where('reference_no', 'like', $prefix . '%')
             ->lockForUpdate()

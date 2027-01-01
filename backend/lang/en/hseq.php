@@ -12,7 +12,7 @@ return [
     'auth_locked'       => 'Sign-in is temporarily locked after repeated failed attempts. Try again in :minutes minutes.',
     'auth_failed'       => 'Employee number or password is incorrect.',
     'auth_inactive'     => 'This account is disabled. Contact the system admin.',
-      // Changing the email from Settings (by the user)
+    // Changing the email from Settings (by the user)
     'email_wrong_password' => 'The current password is incorrect.',
     'email_same'           => 'This is already your email.',
     'email_taken'          => 'This email is used by another account.',
@@ -59,7 +59,7 @@ return [
             'location' => 'Location in field', 'golden_rule' => 'Golden rule', 'department' => 'Concerned department',
             'likelihood' => 'Likelihood', 'severity' => 'Severity', 'score' => 'Risk score', 'risk' => 'Risk level',
             'stage' => 'Stage', 'status' => 'Status', 'actions' => 'Actions', 'imported' => 'Imported',
-                        'equipment' => 'Equipment', 'contractor' => 'Contractor name', 'activity' => 'Activity', 'event_dept' => 'Event department',
+            'equipment' => 'Equipment', 'contractor' => 'Contractor name', 'activity' => 'Activity', 'event_dept' => 'Event department',
             'outcome' => 'Potential outcome', 'action' => 'Corrective action', 'due' => 'Estimated closing date', 'closed_on' => 'Closing date',
         ],
         'domain' => ['Safety' => 'Safety', 'Health' => 'Health', 'Environment' => 'Environment'],
@@ -97,6 +97,7 @@ return [
     'proof_required'       => 'Attach a proof photo to close the action.',
     'ncr_late_reason'      => 'The nonconformity is past its due date. Enter the reason for the delay.',
     'quality_attrs' => [
+        'classification' => 'classification', 'location' => 'location', 'equipment_tag' => 'equipment tag',
         'discipline' => 'audit discipline',
         'auditee' => 'audited party',
         'preventive_action' => 'preventive action',

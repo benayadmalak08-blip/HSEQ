@@ -12,6 +12,7 @@ export default function ForgotPasswordModal({ open, onClose }) {
   const [code, setCode] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
+  const [show, setShow] = useState(false)   // عين إظهار كلمة المرور (بدل عين المتصفح)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -57,7 +58,7 @@ export default function ForgotPasswordModal({ open, onClose }) {
   }
 
   function close() {
-    setStep(1); setEmpno(''); setCode(''); setPw(''); setPw2('')
+    setStep(1); setEmpno(''); setCode(''); setPw(''); setPw2(''); setShow(false)
     setError(''); setInfo(''); onClose()
   }
 
@@ -84,10 +85,21 @@ export default function ForgotPasswordModal({ open, onClose }) {
             <p className="fp-msg">{info} الرمز صالح لمدة 15 دقيقة.</p>
             <input className="fp-input fp-code" placeholder="••••••" value={code} maxLength={6}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus inputMode="numeric" dir="ltr" />
-            <input className="fp-input" type="password" placeholder="كلمة المرور الجديدة" value={pw}
-              onChange={(e) => setPw(e.target.value)} />
-            <input className="fp-input" type="password" placeholder="تأكيد كلمة المرور" value={pw2}
-              onChange={(e) => setPw2(e.target.value)} />
+            <div className="fp-pw">
+              <input className="fp-input" type={show ? 'text' : 'password'} placeholder="كلمة المرور الجديدة" value={pw}
+                onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+              <button type="button" className="fp-eye" onClick={() => setShow((v) => !v)}
+                aria-label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+                  {show && <path d="M3 3l18 18" />}
+                </svg>
+              </button>
+            </div>
+            <div className="fp-pw">
+              <input className="fp-input" type={show ? 'text' : 'password'} placeholder="تأكيد كلمة المرور" value={pw2}
+                onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
+            </div>
             <p className="fp-hint">8 أحرف على الأقل، وفيها حروف وأرقام.</p>
             {error && <p className="fp-error">{error}</p>}
             <div className="fp-actions">

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-
+import 'package:intl/intl.dart' show DateFormat;
 import '../../core/appearance.dart';
 import '../../core/ui.dart';
 import '../../l10n/strings.dart';
+import '../report/form_parts.dart';
 
 /// قطع مشتركة لشاشات الجودة
 
@@ -11,6 +11,9 @@ String qDate(DateTime? d) => d == null ? '—' : DateFormat('dd/MM/yyyy').format
 
 /// مجالات التدقيق كما في ملفات الشركة (HSE Management Data / Export_HSEman)
 const qDisciplines = ['Safety', 'Health', 'Environment', 'ProcessSafety', 'Quality', 'Integrated'];
+
+/// تصنيف حالة عدم المطابقة (سجل الشركة MOG-HSEQ-F-122)
+const qClassifications = ['Major', 'Minor', 'Observation'];
 
 const qOrange = Color(0xFFE8893A);
 const qRed = Color(0xFFE5484D);
@@ -23,6 +26,142 @@ Color qStageColor(Pal pal, String stage) => switch (stage) {
       'Closed' => qGreen,
       _ => pal.muted,
     };
+
+/// خانة نص باقتراحات: يكتب ويطلعله اللي انكتب قبل في الحقل، ويختار منه
+/// أو يكمّل كتابة قيمة جديدة (تظهر للي بعده في القائمة)
+class SuggestField extends StatefulWidget {
+  final String label;
+  final TextEditingController controller;
+  final List<String> options;
+  final int maxLength;
+
+  const SuggestField({
+    super.key,
+    required this.label,
+    required this.controller,
+    required this.options,
+    this.maxLength = 255,
+  });
+
+  @override
+  State<SuggestField> createState() => _SuggestFieldState();
+}
+
+class _SuggestFieldState extends State<SuggestField> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FieldLabel(widget.label),
+        RawAutocomplete<String>(
+          textEditingController: widget.controller,
+          focusNode: _focus,
+          optionsBuilder: (v) {
+            final q = v.text.trim().toLowerCase();
+            final all = widget.options;
+            if (q.isEmpty) return all.take(8);
+            // يبدا بالمكتوب أول، بعدين اللي فيه المكتوب، وبدون القيمة نفسها لو مكتوبة كاملة
+            final starts = all.where((o) => o.toLowerCase().startsWith(q) && o.toLowerCase() != q);
+            final contains = all.where((o) => !o.toLowerCase().startsWith(q) && o.toLowerCase().contains(q));
+            return [...starts, ...contains].take(8);
+          },
+          fieldViewBuilder: (context, controller, focus, onSubmit) => TextFormField(
+            controller: controller,
+            focusNode: focus,
+            maxLength: widget.maxLength,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(color: pal.text, fontSize: 14.5),
+            cursorColor: kBronze,
+            decoration: fieldDecoration(pal).copyWith(
+              suffixIcon: widget.options.isEmpty
+                  ? null
+                  : Icon(Icons.arrow_drop_down_rounded, color: pal.muted),
+            ),
+            onFieldSubmitted: (_) => onSubmit(),
+          ),
+          optionsViewBuilder: (context, onSelected, options) => Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Material(
+              color: pal.dark ? const Color(0xFF1C1D22) : Colors.white,
+              elevation: 6,
+              borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: 240,
+                  maxWidth: MediaQuery.of(context).size.width - 32,
+                ),
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  shrinkWrap: true,
+                  children: [
+                    for (final o in options)
+                      InkWell(
+                        onTap: () => onSelected(o),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          child: Row(
+                            children: [
+                              Icon(Icons.history_rounded, color: pal.muted, size: 17),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(o,
+                                    textDirection: TextDirection.ltr,
+                                    style: TextStyle(color: pal.text, fontSize: 14)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// شارة التصنيف: Major أحمر، Minor برتقالي، Observation ذهبي
+class ClassTag extends StatelessWidget {
+  final String? value;
+
+  const ClassTag(this.value, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (value == null) return const SizedBox.shrink();
+    final pal = Pal.of(context);
+    final c = switch (value) {
+      'Major' => qRed,
+      'Minor' => qOrange,
+      _ => pal.gold,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.withValues(alpha: 0.5)),
+      ),
+      child: Text(
+        tr('qa.class.$value'),
+        style: TextStyle(color: c, fontSize: 11.5, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
 
 /// شارة المرحلة
 class StageTag extends StatelessWidget {

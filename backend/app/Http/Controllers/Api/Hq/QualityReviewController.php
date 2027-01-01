@@ -33,7 +33,7 @@ class QualityReviewController extends Controller
             ->join('audits as a', 'a.id', '=', 'n.audit_id')
             ->whereIn('n.stage', $stages ?: ['-'])
             ->orderBy('n.updated_at')
-            ->get(['n.id', 'n.reference_no', 'a.site_code', 'a.reference_no as audit_ref', 'n.title', 'n.stage', 'n.due_date', 'n.return_reason', 'n.updated_at'])
+            ->get(['n.id', 'n.reference_no', 'a.site_code', 'a.reference_no as audit_ref', 'n.title', 'n.classification', 'n.stage', 'n.due_date', 'n.return_reason', 'n.updated_at'])
             ->map(fn ($r) => ['type' => 'nonconformity', 'is_late' => QualityFlow::isLate($r)] + (array) $r);
 
         return response()->json(['items' => $audits->concat($ncrs)->values()]);
@@ -61,7 +61,7 @@ class QualityReviewController extends Controller
 
         $extra = $type === 'audit'
             ? ['nonconformities' => DB::table('nonconformities')->where('audit_id', $id)->orderBy('id')
-                ->get(['id', 'reference_no', 'title', 'stage', 'due_date'])]
+                ->get(['id', 'reference_no', 'title', 'classification', 'stage', 'due_date'])]
             : ['audit' => DB::table('audits')->where('id', $row->audit_id)
                 ->first(['id', 'reference_no', 'type', 'discipline', 'auditee', 'topic', 'audit_date', 'team', 'result', 'stage'])];
 
@@ -85,6 +85,12 @@ class QualityReviewController extends Controller
                 'updated_at'    => now(),
             ]);
             QualityFlow::transition($type, $row->id, $row->stage, $to, $user->id);
+            // رسالة من النظام في محادثة الحالة عند كل تغيّر مرحلة
+            if ($type === 'nonconformity') {
+                QualityFlow::systemMessage($row->id, $to, $row->stage === 'QualityReview'
+                    ? "أحال منسق الجودة الحالة {$row->reference_no} لمدير الإدارة للاعتماد."
+                    : "اعتمد مدير الإدارة الحالة {$row->reference_no}، والإجراء الآن قيد التنفيذ.", $user->id);
+            }
 
             $what = $type === 'audit' ? 'التدقيق' : 'حالة عدم المطابقة';
             if ($row->stage === 'QualityReview') {

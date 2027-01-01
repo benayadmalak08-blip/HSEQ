@@ -76,3 +76,9 @@ input {
 a {
   color: inherit;
 }
+/* Edge يزيد عين «إظهار كلمة المرور» وزر «مسح» خاصين بيه، فتطلع عينين.
+   نخفوهم، ونخلوا عين النظام بس */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

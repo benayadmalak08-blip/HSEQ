@@ -204,7 +204,7 @@ class _AuditDetailScreenState extends State<AuditDetailScreen> {
   }
 }
 
-/// سطر حالة عدم مطابقة: الرقم، العنوان، المرحلة، الموعد
+/// سطر حالة عدم مطابقة: الرقم، العنوان، التصنيف، المرحلة، الموعد
 class NcrTile extends StatelessWidget {
   final NcrSummary ncr;
   final VoidCallback onTap;
@@ -239,6 +239,7 @@ class NcrTile extends StatelessWidget {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    ClassTag(n.classification),
                     StageTag(n.stage, late: n.isLate),
                     if (n.dueDate != null)
                       Text('${tr('qa.due_date')}: ${qDate(n.dueDate)}',

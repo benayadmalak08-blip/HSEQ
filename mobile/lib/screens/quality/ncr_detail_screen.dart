@@ -186,8 +186,11 @@ class _NcrDetailScreenState extends State<NcrDetailScreen> {
           else if (n.isLate)
             QBanner(color: qRed, icon: Icons.schedule_rounded, title: tr('qa.late_banner')),
 
-          QSection(title: tr('qa.ncr_data'), rows: [
+             QSection(title: tr('qa.ncr_data'), rows: [
             (tr('qa.ncr_title'), n.title),
+            (tr('qa.classification'), n.classification == null ? null : tr('qa.class.${n.classification}')),
+            (tr('qa.location'), n.location),
+            (tr('qa.equipment'), n.equipmentTag),
             (tr('qa.ncr_desc'), n.description),
             (tr('qa.corrective'), n.correctiveAction),
             (tr('qa.preventive'), n.preventiveAction),
@@ -195,7 +198,6 @@ class _NcrDetailScreenState extends State<NcrDetailScreen> {
             (tr('qa.nc_date'), qDate(n.ncDate)),
             (tr('qa.due_date'), n.dueDate == null ? tr('qa.no_due') : qDate(n.dueDate)),
           ]),
-
           // التدقيق الذي ظهرت فيه
           QTitle(tr('qa.from_audit')),
           QCard(

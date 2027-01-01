@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/api.dart';
 import '../../core/appearance.dart';
@@ -8,7 +8,7 @@ import '../../core/ui.dart';
 import '../../l10n/strings.dart';
 import '../report/form_parts.dart';
 
-/// تبويبا «المسار» و«المحادثة»: يخدمان البلاغ (case) والتقرير الأسبوعي (weekly_report)
+/// تبويبا «المسار» و«المحادثة»: يخدمان البلاغ والتقارير الأسبوعية والشهرية والجودة
 
 String _when(DateTime d) => DateFormat('dd/MM/yyyy  HH:mm').format(d);
 
@@ -509,7 +509,7 @@ class _ChatViewState extends State<ChatView>
                     ),
                   )
                 else
-                  for (final m in d.messages) _Bubble(message: m),
+                  ..._chatItems(d.messages),
               ],
             ),
           ),
@@ -543,7 +543,67 @@ class _ChatViewState extends State<ChatView>
   }
 }
 
-/// فقاعة رسالة: رسائلي في نهاية السطر (مثل تطبيقات المحادثة)، وغيري في بدايته، والنظام في الوسط
+/// عناصر المحادثة بالترتيب: كل ما تتغير المرحلة يطلع فاصل من النظام باسمها (FR-78)،
+/// ورسائل النظام نفسها تبين تغيّر المرحلة فما يتكررش الفاصل بعدها
+List<Widget> _chatItems(List<ChatMessage> messages) {
+  final out = <Widget>[];
+  String? stage;
+  for (final m in messages) {
+    if (m.system) {
+      out.add(_SystemNote(text: m.text, at: m.sentAt));
+    } else {
+      if (m.stageAtTime != stage) {
+        out.add(_SystemNote(text: tr('stage.${m.stageAtTime}'), at: null));
+      }
+      out.add(_Bubble(message: m));
+    }
+    stage = m.stageAtTime;
+  }
+  return out;
+}
+
+/// رسالة من النظام في نص المحادثة (تغيّر المرحلة، الإرجاع، الإقفال…)
+class _SystemNote extends StatelessWidget {
+  final String text;
+  final DateTime? at;
+
+  const _SystemNote({required this.text, required this.at});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Pal.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: pal.border, height: 1)),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: pal.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: pal.border),
+              ),
+              child: Text(
+                at == null ? text : '$text · ${_when(at!)}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: pal.muted, fontSize: 12, height: 1.35),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Divider(color: pal.border, height: 1)),
+        ],
+      ),
+    );
+  }
+}
+
+/// فقاعة رسالة: رسائلي في نهاية السطر (مثل تطبيقات المحادثة)، وغيري في بدايته
+/// فوق: الاسم والدور («أنت» لرسائلي) · تحت: الوقت بس
 class _Bubble extends StatelessWidget {
   final ChatMessage message;
 
@@ -553,29 +613,9 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = Pal.of(context);
     final m = message;
-
-    if (m.system) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: pal.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: pal.border),
-            ),
-            child: Text(
-              '${tr('chat.system')}: ${m.text}',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: pal.muted, fontSize: 12),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final who = m.user == null ? '' : '${m.user!.name} · ${_role(m.user!.role)}';
+    final role = _role(m.user?.role);
+    final name = m.mine ? tr('chat.you') : (m.user?.name ?? '');
+    final who = [name, role].where((x) => x.isNotEmpty).join(' · ');
 
     return Align(
       alignment: m.mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
@@ -594,7 +634,7 @@ class _Bubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!m.mine && who.isNotEmpty) ...[
+              if (who.isNotEmpty) ...[
                 Text(
                   who,
                   style: TextStyle(
@@ -610,9 +650,8 @@ class _Bubble extends StatelessWidget {
                 style: TextStyle(color: pal.text, fontSize: 14, height: 1.4),
               ),
               const SizedBox(height: 5),
-              // الوقت + المرحلة وقت الرسالة (FR-78)
               Text(
-                '${_when(m.sentAt)} · ${tr('stage.${m.stageAtTime}')}',
+                _when(m.sentAt),
                 style: TextStyle(color: pal.muted, fontSize: 10.5),
               ),
             ],

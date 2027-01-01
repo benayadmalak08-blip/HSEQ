@@ -243,7 +243,8 @@ Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator'])->prefix('quality
     Route::get('/nonconformities/{id}', [QualityController::class, 'showNcr'])->whereNumber('id');
     Route::put('/nonconformities/{id}', [QualityController::class, 'resubmitNcr'])->whereNumber('id');
     Route::post('/nonconformities/{id}/close', [QualityController::class, 'closeNcr'])->whereNumber('id'); // إقفال الإجراء
-});
+    Route::get('/suggestions', [QualityController::class, 'suggestions']);                              // اقتراحات الموقع ورقم المعدة
+    });
 // المسار (التدقيق والحالة) والمحادثة (الحالة فقط): منسق الحقل والإدارة
 Route::middleware(['auth:sanctum', 'role:SiteHSEQCoordinator,QualityCoordinator,DepartmentManager'])->prefix('quality')->group(function () {
     $only = ['type' => 'audit|nonconformity', 'id' => '[0-9]+'];

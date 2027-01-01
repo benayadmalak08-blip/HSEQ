@@ -26,14 +26,20 @@ class NcrFormScreen extends StatefulWidget {
 class _NcrFormScreenState extends State<NcrFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.edit?.title ?? '');
+  late final _location = TextEditingController(text: widget.edit?.location ?? '');
+  late final _equipment = TextEditingController(text: widget.edit?.equipmentTag ?? '');
+  late String? _class = widget.edit?.classification; // إجباري: Major | Minor | Observation
   late final _desc = TextEditingController(text: widget.edit?.description ?? '');
   late final _action = TextEditingController(text: widget.edit?.correctiveAction ?? '');
   late final _preventive = TextEditingController(text: widget.edit?.preventiveAction ?? '');
   late int? _dept = widget.edit?.departmentId;
   late DateTime? _ncDate = widget.edit?.ncDate ?? DateTime.now();
   late DateTime? _due = widget.edit?.dueDate;
+  late bool _hasDue = widget.edit?.dueDate != null; // «بدون موعد» أو «بموعد محدد»
 
   List<LookupItem> _depts = const [];
+  List<String> _locations = const []; // اقتراحات من حالات الحقل
+  List<String> _equipmentList = const [];
   bool _loadingLists = true;
   bool _tried = false;
   bool _sending = false;
@@ -48,7 +54,14 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
   Future<void> _loadLists() async {
     try {
       final l = await Lookups.load();
-      if (mounted) setState(() => _depts = l.departments);
+      final s = await Quality.suggestions();
+      if (mounted) {
+        setState(() {
+          _depts = l.departments;
+          _locations = s.locations;
+          _equipmentList = s.equipment;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = Api.serverMessage(e) ?? tr('qa.need_net'));
     } finally {
@@ -59,6 +72,8 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
   @override
   void dispose() {
     _title.dispose();
+    _location.dispose();
+    _equipment.dispose();
     _desc.dispose();
     _action.dispose();
     _preventive.dispose();
@@ -81,7 +96,7 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
       _error = null;
     });
     final ok = _form.currentState!.validate();
-    if (!ok || _ncDate == null || _dept == null) return;
+    if (!ok || _ncDate == null || _dept == null || _class == null || (_hasDue && _due == null)) return;
 
     setState(() => _sending = true);
     try {
@@ -89,12 +104,15 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
         id: widget.edit?.id,
         auditId: widget.auditId,
         title: _title.text,
+        classification: _class!,
+        location: _location.text,
+        equipmentTag: _equipment.text,
         description: _desc.text,
         correctiveAction: _action.text,
         preventiveAction: _preventive.text,
         departmentId: _dept!,
         ncDate: _ncDate!,
-        dueDate: _due,
+        dueDate: _hasDue ? _due : null,
       );
       if (mounted) Navigator.pop(context, n);
     } catch (e) {
@@ -105,6 +123,25 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  // زر اختيار بنفس شكل «مجال التدقيق»
+  Widget _chip(Pal pal, String label, bool selected, VoidCallback onTap, {bool error = false}) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      showCheckmark: false,
+      labelStyle: TextStyle(
+        color: selected ? kBronzeInk : pal.text,
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+      ),
+      selectedColor: kBronze,
+      backgroundColor: pal.surface,
+      side: BorderSide(color: selected ? kBronze : (error ? kErrLine : pal.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
   }
 
   @override
@@ -151,6 +188,53 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
                             onChanged: (_) {},
                           ),
                           const SizedBox(height: 8),
+
+                          // التصنيف: إجباري (سجل الشركة MOG-HSEQ-F-122)
+                          FieldLabel(tr('qa.classification'), required: true),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final c in qClassifications) _chip(pal, tr('qa.class.$c'), _class == c,
+                                  () => setState(() => _class = c),
+                                  error: _tried && _class == null),
+                            ],
+                          ),
+                          if (_tried && _class == null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(tr('common.required'),
+                                  style: const TextStyle(color: kErrLine, fontSize: 12.5)),
+                            ),
+                          // شرح التصنيف المختار بس
+                          if (_class != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              tr('qa.class_note.$_class'),
+                              style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.45),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+
+                          // الموقع (المنطقة): اختياري، باقتراحات من حالات الحقل
+                          SuggestField(
+                            label: tr('qa.location'),
+                            controller: _location,
+                            options: _locations,
+                            maxLength: 255,
+                          ),
+                          Text(tr('qa.location_hint'), style: TextStyle(color: pal.muted, fontSize: 12)),
+                          const SizedBox(height: 12),
+
+                          // رقم المعدة: اختياري، باقتراحات من حالات الحقل
+                          SuggestField(
+                            label: tr('qa.equipment'),
+                            controller: _equipment,
+                            options: _equipmentList,
+                            maxLength: 100,
+                          ),
+                          Text(tr('qa.equipment_hint'), style: TextStyle(color: pal.muted, fontSize: 12)),
+                          const SizedBox(height: 12),
                           TextInput(
                             label: tr('qa.ncr_desc'),
                             controller: _desc,
@@ -205,46 +289,51 @@ class _NcrFormScreenState extends State<NcrFormScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // موعد الإقفال: اختياري (بدونه لا تدخل الحالة في متابعة التأخير، BR-07)
+                          // موعد الإقفال: خيارين، «بدون موعد» أو «بموعد محدد» (BR-07: بدون موعد = لا تأخير)
                           FieldLabel(tr('qa.due_date')),
                           Row(
                             children: [
                               Expanded(
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(14),
-                                  onTap: () async {
-                                    final d = await _pick(_due ?? _ncDate, first: _ncDate);
-                                    if (d != null) setState(() => _due = d);
-                                  },
-                                  child: InputDecorator(
-                                    decoration: fieldDecoration(pal),
-                                    child: Row(
-                                      children: [
-                                        Icon(Icons.flag_outlined, color: pal.gold, size: 18),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          _due == null ? tr('qa.no_due') : qDate(_due),
-                                          style: TextStyle(
-                                            color: _due == null ? pal.muted : pal.text,
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                child: ChoiceBox(
+                                  selected: !_hasDue,
+                                  label: tr('qa.due_none'),
+                                  icon: Icons.all_inclusive_rounded,
+                                  onTap: () => setState(() => _hasDue = false),
                                 ),
                               ),
-                              if (_due != null)
-                                IconButton(
-                                  onPressed: () => setState(() => _due = null),
-                                  icon: Icon(Icons.close_rounded, color: pal.muted),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: ChoiceBox(
+                                  selected: _hasDue,
+                                  label: tr('qa.due_set'),
+                                  icon: Icons.flag_outlined,
+                                  onTap: () async {
+                                    setState(() => _hasDue = true);
+                                    if (_due == null) {
+                                      final d = await _pick(_ncDate, first: _ncDate);
+                                      if (d != null) setState(() => _due = d);
+                                    }
+                                  },
                                 ),
+                              ),
                             ],
                           ),
+                          if (_hasDue) ...[
+                            const SizedBox(height: 10),
+                            TapField(
+                              label: tr('qa.due_pick'),
+                              value: _due == null ? '—' : qDate(_due),
+                              icon: Icons.event_rounded,
+                              onTap: () async {
+                                final d = await _pick(_due ?? _ncDate, first: _ncDate);
+                                if (d != null) setState(() => _due = d);
+                              },
+                              error: _tried && _due == null ? tr('common.required') : null,
+                            ),
+                          ],
                           const SizedBox(height: 6),
                           Text(
-                            tr('qa.due_note'),
+                            _hasDue ? tr('qa.due_set_note') : tr('qa.due_note'),
                             style: TextStyle(color: pal.muted, fontSize: 12, height: 1.4),
                           ),
                           if (_error != null) ...[

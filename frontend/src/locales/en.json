@@ -427,7 +427,8 @@
         "closed": "The report is closed; the chat is read-only.",
         "role": "You can only read this chat. The report is now with: {{role}}.",
         "claim": "Claim the report first to be able to write."
-      }
+      },
+      "you": "You"
     },
     "registry": {
       "title": "Case registry",

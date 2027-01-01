@@ -15,6 +15,7 @@ class NcrSummary {
   final int id;
   final String referenceNo;
   final String title;
+  final String? classification; // Major | Minor | Observation (القديمة null)
   final String stage;
   final DateTime? dueDate;
   final bool isLate;
@@ -24,6 +25,7 @@ class NcrSummary {
     required this.id,
     required this.referenceNo,
     required this.title,
+    this.classification,
     required this.stage,
     required this.dueDate,
     required this.isLate,
@@ -34,6 +36,7 @@ class NcrSummary {
         id: (j['id'] as num).toInt(),
         referenceNo: '${j['reference_no'] ?? '—'}',
         title: '${j['title'] ?? ''}',
+        classification: j['classification']?.toString(),
         stage: '${j['stage']}',
         dueDate: _date(j['due_date']),
         isLate: j['is_late'] == true,
@@ -107,6 +110,9 @@ class Ncr {
   final int id;
   final String referenceNo;
   final String title;
+  final String? classification; // Major | Minor | Observation — سجل الشركة F-122
+  final String? location; // الموقع / المنطقة (اختياري)
+  final String? equipmentTag; // رقم المعدة (اختياري)
   final String description;
   final String correctiveAction;
   final String? preventiveAction; // اختياري
@@ -132,6 +138,9 @@ class Ncr {
     required this.id,
     required this.referenceNo,
     required this.title,
+    this.classification,
+    this.location,
+    this.equipmentTag,
     required this.description,
     required this.correctiveAction,
     required this.preventiveAction,
@@ -160,6 +169,9 @@ class Ncr {
       id: (j['id'] as num).toInt(),
       referenceNo: '${j['reference_no'] ?? '—'}',
       title: '${j['title'] ?? ''}',
+      classification: j['classification']?.toString(),
+      location: j['location']?.toString(),
+      equipmentTag: j['equipment_tag']?.toString(),
       description: '${j['description'] ?? ''}',
       correctiveAction: '${j['corrective_action'] ?? ''}',
       preventiveAction: j['preventive_action']?.toString(),
@@ -297,6 +309,18 @@ class Quality {
     return Audit.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
+  /// اقتراحات «الموقع» و«رقم المعدة» من حالات نفس الحقل (بلا اتصال: قوائم فاضية)
+  static Future<({List<String> locations, List<String> equipment})> suggestions() async {
+    try {
+      final res = await Api.dio.get('/quality/suggestions');
+      final d = Map<String, dynamic>.from(res.data as Map);
+      List<String> list(dynamic v) => (v as List? ?? const []).map((e) => '$e').toList();
+      return (locations: list(d['locations']), equipment: list(d['equipment']));
+    } catch (_) {
+      return (locations: const <String>[], equipment: const <String>[]);
+    }
+  }
+
   static Future<Ncr> ncr(int id) async {
     final res = await Api.dio.get('/quality/nonconformities/$id');
     return Ncr.fromJson(Map<String, dynamic>.from(res.data as Map));
@@ -307,6 +331,9 @@ class Quality {
     int? id,
     int? auditId,
     required String title,
+    required String classification,
+    String? location,
+    String? equipmentTag,
     required String description,
     required String correctiveAction,
     String? preventiveAction,
@@ -316,6 +343,9 @@ class Quality {
   }) async {
     final body = {
       'title': title.trim(),
+      'classification': classification,
+      'location': (location ?? '').trim().isEmpty ? null : location!.trim(),
+      'equipment_tag': (equipmentTag ?? '').trim().isEmpty ? null : equipmentTag!.trim(),
       'description': description.trim(),
       'corrective_action': correctiveAction.trim(),
       'preventive_action': (preventiveAction ?? '').trim().isEmpty ? null : preventiveAction!.trim(),

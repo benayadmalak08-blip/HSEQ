@@ -53,7 +53,7 @@ class QualityController extends Controller
         $ncrs = DB::table('nonconformities')
             ->whereIn('audit_id', $ids)
             ->orderBy('id')
-            ->get(['id', 'audit_id', 'reference_no', 'title', 'stage', 'due_date', 'return_reason'])
+            ->get(['id', 'audit_id', 'reference_no', 'title', 'classification', 'stage', 'due_date', 'return_reason'])
             ->groupBy('audit_id');
 
         $items = collect($page)->map(fn ($a) => $this->auditRow($a) + [
@@ -131,7 +131,7 @@ class QualityController extends Controller
         if ($audit->stage === 'Closed') {
             return response()->json(['message' => __('hseq.audit_closed')], 422);
         }
-        $data = $this->validateNcr($request);
+        $data = $this->canonical($audit->site_code, $this->validateNcr($request));
 
         $ncrId = DB::transaction(function () use ($audit, $data, $user, $notifier) {
             $ref = QualityFlow::nextReference('nonconformities', $audit->site_code, 'NCR');
@@ -145,6 +145,7 @@ class QualityController extends Controller
             ]);
             QualityFlow::transition('nonconformity', $ncrId, null, 'QualityReview', $user->id);
             QualityFlow::openChat($ncrId);
+           QualityFlow::systemMessage($ncrId, 'QualityReview', "سُجّلت الحالة {$ref} وأُرسلت لمنسق الجودة للمراجعة.", $user->id);
             QualityFlow::log($user->id, "تسجيل حالة عدم المطابقة {$ref} من التدقيق {$audit->reference_no} وإرسالها لمنسق الجودة");
             $notifier->qualitySubmitted('nonconformity', $ncrId, $ref, $audit->site_code);
 
@@ -160,6 +161,18 @@ class QualityController extends Controller
         return response()->json($this->ncrDetail($this->ncr($request, $id)));
     }
 
+    // GET /quality/suggestions — اقتراحات «الموقع» و«رقم المعدة» من حالات نفس الحقل
+    // الأكثر استعمالًا أول، وبدون تكرار حتى لو اختلفت الحروف الكبيرة والصغيرة
+    public function suggestions(Request $request): JsonResponse
+    {
+        $site = $request->user()->site_code;
+
+        return response()->json([
+            'locations' => $this->distinctValues($site, 'location'),
+            'equipment' => $this->distinctValues($site, 'equipment_tag'),
+        ]);
+    }
+
     // PUT /quality/nonconformities/{id} — تصحيح الحالة المُرجَعة وإعادة إرسالها لمنسق الجودة
     public function resubmitNcr(Request $request, int $id, CaseNotifier $notifier): JsonResponse
     {
@@ -168,7 +181,7 @@ class QualityController extends Controller
         if ($ncr->stage !== 'SiteCoordinator') {
             return response()->json(['message' => __('hseq.quality_not_returned')], 422);
         }
-        $data = $this->validateNcr($request);
+        $data = $this->canonical($ncr->site_code, $this->validateNcr($request));
 
         DB::transaction(function () use ($ncr, $data, $user, $notifier) {
             DB::table('nonconformities')->where('id', $ncr->id)->update($data + [
@@ -177,6 +190,7 @@ class QualityController extends Controller
                 'updated_at'    => now(),
             ]);
             QualityFlow::transition('nonconformity', $ncr->id, 'SiteCoordinator', 'QualityReview', $user->id);
+           QualityFlow::systemMessage($ncr->id, 'QualityReview', "صُحّحت الحالة {$ncr->reference_no} وأُعيد إرسالها لمنسق الجودة.", $user->id);  
             QualityFlow::log($user->id, "تصحيح حالة عدم المطابقة المُرجَعة {$ncr->reference_no} وإعادة إرسالها لمنسق الجودة");
             $notifier->qualitySubmitted('nonconformity', $ncr->id, $ncr->reference_no, $ncr->site_code, true);
         });
@@ -251,6 +265,9 @@ class QualityController extends Controller
     {
         $d = $request->validate([
             'title'             => ['required', 'string', 'max:255'],
+            'classification'    => ['required', 'in:Major,Minor,Observation'],                       // سجل الشركة F-122
+            'location'          => ['nullable', 'string', 'max:255'],                                // الموقع (المنطقة)
+            'equipment_tag'     => ['nullable', 'string', 'max:100'],                                // رقم المعدة
             'description'       => ['required', 'string', 'max:5000'],
             'corrective_action' => ['required', 'string', 'max:5000'],
             'preventive_action' => ['nullable', 'string', 'max:5000'],   // اختياري (P-030)
@@ -260,8 +277,50 @@ class QualityController extends Controller
         ], [], __('hseq.quality_attrs'));
         $d['due_date'] = $d['due_date'] ?? null;
         $d['preventive_action'] = trim((string) ($d['preventive_action'] ?? '')) ?: null;
+        $d['location'] = trim((string) ($d['location'] ?? '')) ?: null;
+        $d['equipment_tag'] = trim((string) ($d['equipment_tag'] ?? '')) ?: null;
 
         return array_map(fn ($v) => is_string($v) ? trim($v) : $v, $d);
+    }
+
+    /** القيم المكتوبة قبل في خانة (location أو equipment_tag) لحالات الحقل، الأكثر استعمالًا أول */
+    private function distinctValues(string $site, string $column): array
+    {
+        return DB::table('nonconformities as n')
+            ->join('audits as a', 'a.id', '=', 'n.audit_id')
+            ->where('a.site_code', $site)
+            ->whereNotNull("n.{$column}")
+            ->where("n.{$column}", '!=', '')
+            ->selectRaw("MIN(n.{$column}) as v, COUNT(*) as c")
+            ->groupByRaw("LOWER(n.{$column})")
+            ->orderByDesc('c')
+            ->limit(200)
+            ->pluck('v')
+            ->all();
+    }
+
+    /**
+     * لو الموقع أو رقم المعدة مكتوب قبل بحروف مختلفة (e2 area / E2 Area)،
+     * نحفظوه بنفس الكتابة الموجودة، باش ما يتكررش في الاقتراحات.
+     */
+    private function canonical(string $site, array $data): array
+    {
+        foreach (['location', 'equipment_tag'] as $col) {
+            if (empty($data[$col])) {
+                continue;
+            }
+            $existing = DB::table('nonconformities as n')
+                ->join('audits as a', 'a.id', '=', 'n.audit_id')
+                ->where('a.site_code', $site)
+                ->whereRaw("LOWER(n.{$col}) = ?", [mb_strtolower($data[$col])])
+                ->orderBy('n.id')
+                ->value("n.{$col}");
+            if ($existing) {
+                $data[$col] = $existing;
+            }
+        }
+
+        return $data;
     }
 
     /** تدقيق من حقل المنسق، وإلا 404 */
@@ -307,20 +366,21 @@ class QualityController extends Controller
     private function ncrRow(object $n): array
     {
         return [
-            'id'            => $n->id,
-            'reference_no'  => $n->reference_no,
-            'title'         => $n->title,
-            'stage'         => $n->stage,
-            'due_date'      => $n->due_date,
-            'is_late'       => QualityFlow::isLate($n),
-            'return_reason' => $n->return_reason,
+            'id'             => $n->id,
+            'reference_no'   => $n->reference_no,
+            'title'          => $n->title,
+            'classification' => $n->classification ?? null,   // Major / Minor / Observation
+            'stage'          => $n->stage,
+            'due_date'       => $n->due_date,
+            'is_late'        => QualityFlow::isLate($n),
+            'return_reason'  => $n->return_reason,
         ];
     }
 
     private function auditDetail(object $a): array
     {
         $ncrs = DB::table('nonconformities')->where('audit_id', $a->id)->orderBy('id')
-            ->get(['id', 'reference_no', 'title', 'stage', 'due_date', 'return_reason']);
+            ->get(['id', 'reference_no', 'title', 'classification', 'stage', 'due_date', 'return_reason']);
 
         return $this->auditRow($a) + [
             'team'            => $a->team,
@@ -335,6 +395,8 @@ class QualityController extends Controller
     private function ncrDetail(object $n): array
     {
         return $this->ncrRow($n) + [
+            'location'          => $n->location,             // الموقع (المنطقة)
+            'equipment_tag'     => $n->equipment_tag,        // رقم المعدة
             'description'       => $n->description,
             'corrective_action' => $n->corrective_action,
             'preventive_action' => $n->preventive_action,
